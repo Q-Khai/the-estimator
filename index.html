@@ -59,6 +59,10 @@
             <p class="muted" id="rules-version"></p>
           </div>
         </div>
+        <div class="rules-picker">
+          <label for="rules-select">Rules version</label>
+          <select id="rules-select"></select>
+        </div>
         <div id="estimate-output"></div>
         <div class="save-row">
           <button type="button" id="save-btn" class="btn btn-primary">Save to estimate log</button>
@@ -110,6 +114,23 @@
           <tbody id="log-body"></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="card cal-card" id="improve" aria-labelledby="cal-title">
+      <div class="card-head">
+        <span class="step">5</span>
+        <div>
+          <h2 id="cal-title">Improve the rules</h2>
+          <p class="muted">Compare each rules version against held-out records, then let the log suggest better weights. A person approves every change, and each approved set becomes a new version, so past estimates stay traceable.</p>
+        </div>
+      </div>
+      <div id="cal-versions"></div>
+      <div id="cal-gap"></div>
+      <div class="cal-actions">
+        <button type="button" id="cal-suggest" class="btn btn-primary">Suggest updated rules from the log</button>
+        <p class="muted cal-hint">Starts from the active rules. Fits only on completed entries with confirmed scope, never on held-out records.</p>
+      </div>
+      <div id="cal-result" aria-live="polite"></div>
     </section>
   </div>
   </main>

@@ -12,13 +12,15 @@ Requires Node.js 18 or later. No dependencies to install.
 
 ```bash
 npm start   # serves the app at http://localhost:8080
-npm test    # runs the estimation engine tests
+npm test    # runs all tests
+npm run generate:samples   # rebuilds the simulated sample data
+npm run calibrate          # refits rules v2 from the sample log
 ```
 
 ## How the estimate is computed
 
 Hours = (base hours + additive factor hours) x complexity multipliers, rounded to 0.5h.
-All weights live in one file: [`rules/rules.v1.json`](rules/rules.v1.json). The calculation is deterministic and does not use AI.
+All weights live in versioned rules files in [`rules/`](rules/). The calculation is deterministic and does not use AI.
 
 ## Estimate log
 
@@ -27,6 +29,28 @@ Every estimate can be saved to the log together with the client's request text. 
 - The log is stored in the browser (localStorage) only. Nothing is sent to a server.
 - **Export CSV** saves the whole log, including the request text and the stated and confirmed factor values. **Import CSV** adds entries from such a file (an entry with the same id is replaced). Rows with invalid numbers are rejected with the row number and nothing is changed.
 - **Open** puts a logged request back into the form to review or re-estimate it.
+
+## Questions for the client
+
+Every factor the request did not mention is listed as an assumption, together with a ready-made question to send the client. **Copy as email** puts them into a short reply. The questions are fixed templates (no AI), so everyone asks for missing information in the same words.
+
+## Improving the rules over time
+
+Rules are versioned files: [`rules/rules.v1.json`](rules/rules.v1.json) is the starting baseline and [`rules/rules.v2.json`](rules/rules.v2.json) was calibrated from the log. What changed and why is in [`rules/CHANGELOG.md`](rules/CHANGELOG.md). The app uses the newest version by default and every logged estimate records which version produced it.
+
+The loop, all inside the app (section 5, "Improve the rules"):
+
+1. **Measure.** Each rules version is scored on 10 held-out records it was never fitted on, both with the information the client's email gave ("at intake") and with the full scope confirmed later.
+2. **Suggest.** "Suggest updated rules from the log" refits the weights of the active version from completed entries with confirmed scope. Errors are measured in relative terms and every weight is pulled toward its current value, so with little data it only moves as far as the data clearly supports. The structure of the rules never changes, only the numbers.
+3. **Approve.** The suggestion is shown as a list of weight changes plus its score on the held-out records. Nothing changes until a person approves it; it then becomes a new version (kept in this browser), and past estimates keep the version they were made with.
+
+`npm run calibrate` runs the same code from the command line and writes `rules.v2.json` and the changelog.
+
+On the simulated data, mean absolute error on the held-out records fell from 30.3% (v1) to 18.9% (v2) at intake, and from 24.3% to 11.6% with the full scope confirmed. These figures come from simulated data only; see the caveat in the changelog.
+
+The difference between "at intake" and "confirmed scope" is the cost of missing information. Better weights cannot remove it; asking the client the right questions can, which is why the app also drafts those questions.
+
+User estimates count toward calibration only when they have confirmed scope. In this version, that means sample records (which carry confirmed scope); estimates you save keep their stated factors only.
 
 ## Sample data (simulated)
 

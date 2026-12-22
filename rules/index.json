@@ -1,0 +1,13 @@
+{
+  "note": "Rules versions shipped with the app, oldest first. The last one is the default.",
+  "versions": [
+    {
+      "version": "v1",
+      "file": "rules/rules.v1.json"
+    },
+    {
+      "version": "v2",
+      "file": "rules/rules.v2.json"
+    }
+  ]
+}

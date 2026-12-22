@@ -1,13 +1,21 @@
 import { estimate } from './engine.js';
 import { initLog } from './log-view.js';
+import { initCalibration } from './calibrate-view.js';
+import { questionsFor, questionsEmail } from './questions.js';
 
-const RULES_URL = 'rules/rules.v1.json';
+const RULES_INDEX_URL = 'rules/index.json';
+const CUSTOM_RULES_KEY = 'estimator.rules.custom.v1';
+const ACTIVE_RULES_KEY = 'estimator.rules.active.v1';
 
 const form = document.getElementById('factor-form');
 const output = document.getElementById('estimate-output');
 const versionEl = document.getElementById('rules-version');
 
 let rules = null;
+let shippedRules = [];
+let customRules = [];
+let calibration = null;
+let lastQuestions = [];
 let lastInputs = null;
 let lastResult = null;
 
@@ -121,10 +129,17 @@ function renderEstimate() {
     )
     .join('');
 
+  lastQuestions = questionsFor(result.assumptions);
   const assumptionList = assumedCount
     ? `<div class="assumptions">
         <h3>Assumptions to confirm with the client (${assumedCount})</h3>
         <ul>${result.assumptions.map((a) => `<li><strong>${escapeHtml(a.label)}:</strong> assumed ${escapeHtml(a.value)}</li>`).join('')}</ul>
+      </div>
+      <div class="questions">
+        <h3>Questions to send the client</h3>
+        <ol>${lastQuestions.map((q) => `<li>${escapeHtml(q.question)}</li>`).join('')}</ol>
+        <button type="button" class="btn btn-ghost btn-small" id="copy-questions">Copy as email</button>
+        <span class="copy-status" id="copy-status" role="status"></span>
       </div>`
     : `<p class="all-known">No assumptions: every factor came from the request.</p>`;
 
@@ -144,6 +159,56 @@ function renderEstimate() {
       <tfoot><tr><th scope="row">Combined</th><td>x${Number(result.combinedMultiplier.toFixed(3))}</td></tr></tfoot>
     </table>
     ${assumptionList}`;
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  return res.json();
+}
+
+function readStored(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage blocked: the choice lasts for this visit only */
+  }
+}
+
+function allRules() {
+  return [...shippedRules, ...customRules];
+}
+
+function describeRules(r) {
+  if (r.source === 'browser') return `${r.version}, approved in this browser`;
+  return r.status === 'baseline' ? `${r.version}, baseline` : `${r.version}, calibrated`;
+}
+
+function renderRulesPicker() {
+  const select = document.getElementById('rules-select');
+  select.innerHTML = allRules()
+    .map((r) => `<option value="${escapeHtml(r.version)}"${r.version === rules.version ? ' selected' : ''}>${escapeHtml(describeRules(r))}</option>`)
+    .join('');
+  versionEl.textContent = `Computed by fixed rules, not AI. ${rules.based_on ? `Rules ${rules.version} were calibrated from ${rules.based_on} on logged actual hours.` : 'Baseline rules, not yet calibrated.'}`;
+}
+
+function setActiveRules(version) {
+  const next = allRules().find((r) => r.version === version);
+  if (!next) return;
+  rules = next;
+  writeStored(ACTIVE_RULES_KEY, version);
+  renderRulesPicker();
+  renderEstimate();
+  calibration?.refresh();
 }
 
 function getCurrent() {
@@ -173,14 +238,16 @@ function loadIntoForm(entry) {
 
 async function init() {
   try {
-    const res = await fetch(RULES_URL);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    rules = await res.json();
+    const index = await fetchJson(RULES_INDEX_URL);
+    shippedRules = await Promise.all(index.versions.map((v) => fetchJson(v.file)));
   } catch (err) {
-    output.innerHTML = `<p class="notice">Could not load the rules file (${escapeHtml(err.message)}). Serve the folder over HTTP, e.g. <code>npm start</code>.</p>`;
+    output.innerHTML = `<p class="notice">Could not load the rules (${escapeHtml(err.message)}). Serve the folder over HTTP, e.g. <code>npm start</code>.</p>`;
     return;
   }
-  versionEl.textContent = `Rules ${rules.version} (${rules.status}), computed by fixed rules, not AI.`;
+  customRules = readStored(CUSTOM_RULES_KEY, []);
+  const wanted = readStored(ACTIVE_RULES_KEY, null);
+  rules = allRules().find((r) => r.version === wanted) || shippedRules[shippedRules.length - 1];
+  renderRulesPicker();
   renderForm();
   renderEstimate();
 
@@ -202,7 +269,38 @@ async function init() {
     });
   }
 
-  await initLog({ rules, getCurrent, loadIntoForm });
+  output.addEventListener('click', async (e) => {
+    if (e.target.id !== 'copy-questions') return;
+    const text = questionsEmail(lastQuestions, lastResult.total);
+    const status = document.getElementById('copy-status');
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = 'Copied.';
+    } catch {
+      status.textContent = 'Copy is blocked in this browser; select the questions above instead.';
+    }
+  });
+  document.getElementById('rules-select').addEventListener('change', (e) => setActiveRules(e.target.value));
+
+  const log = await initLog({ rules, getCurrent, loadIntoForm, onChange: () => calibration?.refresh() });
+  calibration = initCalibration({
+    getEntries: log.getEntries,
+    getVersions: allRules,
+    getActive: () => rules,
+    onApprove: (approved) => {
+      customRules = [...customRules, { ...approved, source: 'browser' }];
+      writeStored(CUSTOM_RULES_KEY, customRules);
+      renderRulesPicker();
+      setActiveRules(approved.version);
+    },
+    onDelete: (version) => {
+      customRules = customRules.filter((r) => r.version !== version);
+      writeStored(CUSTOM_RULES_KEY, customRules);
+      if (rules.version === version) rules = shippedRules[shippedRules.length - 1];
+      renderRulesPicker();
+      setActiveRules(rules.version);
+    },
+  });
 }
 
 init();

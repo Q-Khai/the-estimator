@@ -1,0 +1,224 @@
+{
+  "version": "v2",
+  "created": "2026-12-22",
+  "status": "approved",
+  "description": "Weights refitted from 20 completed log entries, starting from rules v1. SIMULATED data.",
+  "base_hours": 6,
+  "base_label": "Project setup, kickoff and handover",
+  "rounding_hours": 0.5,
+  "factors": [
+    {
+      "id": "pages",
+      "label": "Subscription document pages",
+      "help": "Total pages in the subscription package that must be turned into form steps.",
+      "kind": "per_unit",
+      "unit": "page",
+      "hours_per_unit": 0.45,
+      "min": 1,
+      "max": 400,
+      "default": 40
+    },
+    {
+      "id": "fields",
+      "label": "Fillable fields",
+      "help": "Approximate number of fields an investor fills in (text, checkboxes, dates).",
+      "kind": "per_unit",
+      "unit": "field",
+      "hours_per_unit": 0.031,
+      "min": 0,
+      "max": 3000,
+      "default": 250
+    },
+    {
+      "id": "investor_types",
+      "label": "Investor types",
+      "help": "Distinct investor profiles with different paths, e.g. individual, entity, trust, IRA.",
+      "kind": "per_unit",
+      "unit": "type",
+      "hours_per_unit": 3.15,
+      "free_units": 1,
+      "min": 1,
+      "max": 12,
+      "default": 3
+    },
+    {
+      "id": "signers",
+      "label": "Signature roles",
+      "help": "Distinct signer roles, e.g. investor, joint investor, authorized signatory, GP countersign.",
+      "kind": "per_unit",
+      "unit": "role",
+      "hours_per_unit": 0.75,
+      "min": 1,
+      "max": 10,
+      "default": 2
+    },
+    {
+      "id": "tax_forms",
+      "label": "Tax and AML/KYC forms",
+      "help": "Attached forms such as W-9, W-8BEN, W-8BEN-E, AML/KYC questionnaires.",
+      "kind": "per_unit",
+      "unit": "form",
+      "hours_per_unit": 2.1,
+      "min": 0,
+      "max": 15,
+      "default": 2
+    },
+    {
+      "id": "side_letters",
+      "label": "Side letters or custom variants",
+      "help": "Investor-specific variations of the package that need their own handling.",
+      "kind": "per_unit",
+      "unit": "variant",
+      "hours_per_unit": 2.5,
+      "min": 0,
+      "max": 30,
+      "default": 0
+    },
+    {
+      "id": "review_rounds",
+      "label": "Client review rounds",
+      "help": "Expected review cycles with the client before sign-off.",
+      "kind": "per_unit",
+      "unit": "round",
+      "hours_per_unit": 2.05,
+      "min": 0,
+      "max": 8,
+      "default": 2
+    },
+    {
+      "id": "integration",
+      "label": "Data export or integration",
+      "help": "Investor data must be exported or mapped into another system.",
+      "kind": "flat_if_true",
+      "hours": 8.5,
+      "default": false
+    },
+    {
+      "id": "conditional_logic",
+      "label": "Conditional logic",
+      "help": "How much the form must show or hide sections based on earlier answers.",
+      "kind": "multiplier_choice",
+      "options": [
+        {
+          "value": "none",
+          "label": "None",
+          "multiplier": 1
+        },
+        {
+          "value": "light",
+          "label": "Light (a few skip rules)",
+          "multiplier": 1.15
+        },
+        {
+          "value": "moderate",
+          "label": "Moderate (branching per investor type)",
+          "multiplier": 1.4
+        },
+        {
+          "value": "heavy",
+          "label": "Heavy (nested, cross-section rules)",
+          "multiplier": 1.6
+        }
+      ],
+      "default": "moderate"
+    },
+    {
+      "id": "source_quality",
+      "label": "Source document quality",
+      "help": "Condition of the documents the client sent.",
+      "kind": "multiplier_choice",
+      "options": [
+        {
+          "value": "final_digital",
+          "label": "Final, digital (text-selectable)",
+          "multiplier": 1
+        },
+        {
+          "value": "scanned",
+          "label": "Scanned or image-only",
+          "multiplier": 1.25
+        },
+        {
+          "value": "draft",
+          "label": "Draft with open redlines",
+          "multiplier": 1.3
+        }
+      ],
+      "default": "final_digital"
+    },
+    {
+      "id": "languages",
+      "label": "Additional languages",
+      "help": "Languages needed beyond English.",
+      "kind": "multiplier_per_unit",
+      "unit": "language",
+      "multiplier_per_unit": 0.45,
+      "min": 0,
+      "max": 5,
+      "default": 0
+    }
+  ],
+  "based_on": "v1",
+  "calibration": {
+    "method": "Relative least squares on confirmed factors vs actual hours, with every weight shrunk toward the previous version.",
+    "trained_on": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004",
+      "REQ-005",
+      "REQ-006",
+      "REQ-007",
+      "REQ-008",
+      "REQ-009",
+      "REQ-010",
+      "REQ-011",
+      "REQ-012",
+      "REQ-013",
+      "REQ-014",
+      "REQ-015",
+      "REQ-016",
+      "REQ-017",
+      "REQ-018",
+      "REQ-019",
+      "REQ-020"
+    ],
+    "lambda": 1,
+    "holdout_check": {
+      "records": [
+        "REQ-021",
+        "REQ-022",
+        "REQ-023",
+        "REQ-024",
+        "REQ-025",
+        "REQ-026",
+        "REQ-027",
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ],
+      "note": "SIMULATED data. Mean absolute error on records the fit never saw.",
+      "intake": {
+        "v1": 0.3033,
+        "v2": 0.1885
+      },
+      "confirmed": {
+        "v1": 0.2431,
+        "v2": 0.1158
+      }
+    }
+  },
+  "changelog": [
+    "Subscription document pages: 0.4 → 0.45 h per page (+12%)",
+    "Fillable fields: 0.03 → 0.031 h per field (+3%)",
+    "Investor types: 3 → 3.15 h per type (+5%)",
+    "Tax and AML/KYC forms: 2 → 2.1 h per form (+5%)",
+    "Client review rounds: 2 → 2.05 h per round (+2%)",
+    "Data export or integration: 8 → 8.5 h if yes (+6%)",
+    "Conditional logic, Light (a few skip rules): 1.1 → 1.15 x (+5%)",
+    "Conditional logic, Moderate (branching per investor type): 1.25 → 1.4 x (+12%)",
+    "Conditional logic, Heavy (nested, cross-section rules): 1.5 → 1.6 x (+7%)",
+    "Source document quality, Scanned or image-only: 1.15 → 1.25 x (+9%)",
+    "Additional languages: 0.3 → 0.45 x per language (+50%)"
+  ]
+}

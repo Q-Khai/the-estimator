@@ -13,7 +13,7 @@ const esc = (s) =>
 const pct = (p) => `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p * 100).toFixed(0)}%`;
 const today = () => new Date().toISOString().slice(0, 10);
 
-export async function initLog({ rules, getCurrent, loadIntoForm }) {
+export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () => {} }) {
   const el = {
     summary: document.getElementById('log-summary'),
     body: document.getElementById('log-body'),
@@ -131,6 +131,7 @@ export async function initLog({ rules, getCurrent, loadIntoForm }) {
   function render() {
     renderSummary();
     renderTable();
+    onChange(entries);
   }
 
   // Save the current estimate.
@@ -223,4 +224,5 @@ export async function initLog({ rules, getCurrent, loadIntoForm }) {
 
   if (!storageOk) setStatus('This browser is not keeping the log between visits (storage is blocked). Export to CSV to keep your work.', true);
   render();
+  return { getEntries: () => entries };
 }
