@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.*
+*.local.json
+.claude/
+.DS_Store
+Thumbs.db

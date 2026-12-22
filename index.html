@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Estimator</title>
+  <meta name="description" content="Scope incoming client requests faster and more consistently, and get more accurate over time. All data is simulated.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <div>
+        <h1 class="brand">The Estimator</h1>
+        <p class="tagline">Scope a fund document digitization request in minutes, the same way every time.</p>
+      </div>
+      <span class="badge" title="No real client data is used anywhere in this app.">Simulated data</span>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <div class="col-main">
+      <section class="card" aria-labelledby="request-title">
+        <div class="card-head">
+          <span class="step">1</span>
+          <div>
+            <h2 id="request-title">Client request</h2>
+            <p class="muted">Paste what the client sent. It is kept with the estimate for later review.</p>
+          </div>
+        </div>
+        <label class="sr-only" for="request-text">Client request text</label>
+        <textarea id="request-text" rows="8" placeholder="e.g. Hi team, we are launching Fund III and need our 52-page subscription booklet online for individuals, entities and trusts..."></textarea>
+      </section>
+
+      <section class="card" aria-labelledby="factors-title">
+        <div class="card-head">
+          <span class="step">2</span>
+          <div>
+            <h2 id="factors-title">Scope factors</h2>
+            <p class="muted">Tick <em>Unknown</em> when the request does not say. The estimate then uses the rule's default and lists it as an assumption to confirm.</p>
+          </div>
+        </div>
+        <form id="factor-form" class="factor-grid" novalidate></form>
+        <div class="form-actions">
+          <button type="button" id="reset-btn" class="btn btn-ghost">Reset all to unknown</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="col-side">
+      <section class="card estimate-card" aria-labelledby="estimate-title" aria-live="polite">
+        <div class="card-head">
+          <span class="step">3</span>
+          <div>
+            <h2 id="estimate-title">Estimate</h2>
+            <p class="muted" id="rules-version"></p>
+          </div>
+        </div>
+        <div id="estimate-output"></div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>All requests, figures and rules in this app are simulated for a hiring exercise. They do not describe any real client, fund or company.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
