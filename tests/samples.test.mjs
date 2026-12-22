@@ -24,13 +24,13 @@ test('30 records, split 20 train then 10 holdout in date order', () => {
 test('confirmed factors are valid inputs for the rules', () => {
   for (const r of data.records) {
     assert.deepEqual(validateInputs(rules, r.confirmed_factors), [], r.id);
-    for (const id of Object.keys(rules.factors)) assert.notEqual(r.confirmed_factors[id], null, `${r.id} ${id}`);
+    for (const id of rules.factors.map((f) => f.id)) assert.notEqual(r.confirmed_factors[id], null, `${r.id} ${id}`);
   }
 });
 
 test('stated factors are null exactly where info was missing at intake', () => {
   for (const r of data.records) {
-    for (const id of Object.keys(rules.factors)) {
+    for (const id of rules.factors.map((f) => f.id)) {
       assert.equal(r.stated_factors[id] === null, r.missing_at_intake.includes(id), `${r.id} ${id}`);
     }
   }

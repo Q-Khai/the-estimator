@@ -1,4 +1,5 @@
 import { estimate } from './engine.js';
+import { initLog } from './log-view.js';
 
 const RULES_URL = 'rules/rules.v1.json';
 
@@ -7,6 +8,8 @@ const output = document.getElementById('estimate-output');
 const versionEl = document.getElementById('rules-version');
 
 let rules = null;
+let lastInputs = null;
+let lastResult = null;
 
 const fmtHours = (h) => `${Number(h.toFixed(2))}h`;
 const escapeHtml = (s) =>
@@ -82,7 +85,11 @@ function readInputs() {
 }
 
 function renderEstimate() {
-  const result = estimate(rules, readInputs());
+  const inputs = readInputs();
+  const result = estimate(rules, inputs);
+  lastInputs = inputs;
+  lastResult = result;
+  document.getElementById('save-btn').disabled = !result.ok;
 
   for (const f of rules.factors) {
     document.getElementById(`err-${f.id}`).textContent = '';
@@ -139,6 +146,31 @@ function renderEstimate() {
     ${assumptionList}`;
 }
 
+function getCurrent() {
+  return {
+    name: document.getElementById('request-name').value,
+    requestText: document.getElementById('request-text').value,
+    inputs: lastInputs,
+    result: lastResult,
+  };
+}
+
+// Put a logged request back into the form, so it can be reviewed or re-estimated.
+function loadIntoForm(entry) {
+  document.getElementById('request-name').value = entry.name || '';
+  document.getElementById('request-text').value = entry.request_text || '';
+  renderForm();
+  for (const f of rules.factors) {
+    const value = entry.stated_factors?.[f.id];
+    const unknown = value === null || value === undefined;
+    form.querySelector(`[data-unknown="${f.id}"]`).checked = unknown;
+    if (!unknown) form.querySelector(`[name="${f.id}"]`).value = String(value);
+  }
+  syncDisabled();
+  renderEstimate();
+  document.getElementById('request-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function init() {
   try {
     const res = await fetch(RULES_URL);
@@ -164,6 +196,13 @@ async function init() {
     renderForm();
     renderEstimate();
   });
+  for (const id of ['request-text', 'request-name']) {
+    document.getElementById(id).addEventListener('input', () => {
+      document.getElementById('save-status').textContent = '';
+    });
+  }
+
+  await initLog({ rules, getCurrent, loadIntoForm });
 }
 
 init();

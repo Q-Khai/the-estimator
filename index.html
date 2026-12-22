@@ -18,7 +18,8 @@
     </div>
   </header>
 
-  <main class="wrap layout">
+  <main>
+  <div class="wrap layout">
     <div class="col-main">
       <section class="card" aria-labelledby="request-title">
         <div class="card-head">
@@ -28,7 +29,9 @@
             <p class="muted">Paste what the client sent. It is kept with the estimate for later review.</p>
           </div>
         </div>
-        <label class="sr-only" for="request-text">Client request text</label>
+        <label class="field-label" for="request-name">Request name <span class="muted">(optional)</span></label>
+        <input type="text" id="request-name" maxlength="80" placeholder="e.g. Project Kestrel subscription docs">
+        <label class="field-label" for="request-text">Client request text</label>
         <textarea id="request-text" rows="8" placeholder="e.g. Hi team, we are launching Fund III and need our 52-page subscription booklet online for individuals, entities and trusts..."></textarea>
       </section>
 
@@ -57,8 +60,58 @@
           </div>
         </div>
         <div id="estimate-output"></div>
+        <div class="save-row">
+          <button type="button" id="save-btn" class="btn btn-primary">Save to estimate log</button>
+          <p id="save-status" class="save-status" role="status"></p>
+        </div>
       </section>
     </aside>
+  </div>
+
+  <div class="wrap log-wrap">
+    <section class="card log-card" id="log" aria-labelledby="log-title">
+      <div class="card-head">
+        <span class="step">4</span>
+        <div>
+          <h2 id="log-title">Estimate log</h2>
+          <p class="muted">Every saved estimate is kept here. When the work is done, enter the actual hours to see how far off the estimate was. Pre-loaded with 30 simulated past requests.</p>
+        </div>
+      </div>
+      <div id="log-summary" class="log-summary" aria-live="polite"></div>
+      <div class="log-toolbar">
+        <label class="sr-only" for="log-filter">Show</label>
+        <select id="log-filter">
+          <option value="all">All entries</option>
+          <option value="user">My estimates</option>
+          <option value="sample">Simulated samples</option>
+          <option value="open">Waiting for actual hours</option>
+        </select>
+        <span class="toolbar-gap"></span>
+        <button type="button" id="export-btn" class="btn btn-ghost">Export CSV</button>
+        <label class="btn btn-ghost file-btn">Import CSV<input type="file" id="import-input" accept=".csv,text/csv" class="sr-only"></label>
+        <button type="button" id="reset-log-btn" class="btn btn-ghost">Reset to sample data</button>
+      </div>
+      <p id="log-status" class="log-status" role="status"></p>
+      <div class="table-scroll">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Request</th>
+              <th scope="col">Received</th>
+              <th scope="col">Rules</th>
+              <th scope="col" class="num">Estimate</th>
+              <th scope="col" class="num">Actual</th>
+              <th scope="col" class="num">Error</th>
+              <th scope="col">Missing at intake</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
   </main>
 
   <footer class="site-footer">
