@@ -1,0 +1,1273 @@
+{
+  "simulated": true,
+  "disclaimer": "SIMULATED DATA. Invented requests, codenames and hours for demonstration only. Not real clients, funds or measurements.",
+  "generator": "scripts/generate-samples.mjs",
+  "seed": 20261222,
+  "split_rule": "First 20 records by date are \"train\" (used for calibration); the last 10 are \"holdout\" (only used to check the result).",
+  "records": [
+    {
+      "id": "REQ-001",
+      "codename": "Project Kestrel",
+      "received": "2026-06-08",
+      "completed": "2026-06-30",
+      "split": "train",
+      "request_text": "Hi team, we are launching Project Kestrel, a venture fund, and would like you to digitize the subscription documents.\n\nThe subscription booklet runs to about 155 pages. We need separate paths for 3 investor types: ERISA plans, corporate entities and IRAs. We count roughly 1040 fillable fields across the booklet. There is a little branching, mostly entity versus individual. Some investors will have 2 people signing. No tax forms are needed in this flow. There is 1 side letter whose terms must be reflected. The documents are final, digital PDFs. We also need the flow in French. No system integration is needed; a completed PDF is fine.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Kestrel (fictional)",
+      "missing_at_intake": [
+        "review_rounds"
+      ],
+      "stated_factors": {
+        "pages": 155,
+        "fields": 1040,
+        "investor_types": 3,
+        "signers": 2,
+        "tax_forms": 0,
+        "side_letters": 1,
+        "review_rounds": null,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "final_digital",
+        "languages": 1
+      },
+      "confirmed_factors": {
+        "pages": 155,
+        "fields": 1040,
+        "investor_types": 3,
+        "signers": 2,
+        "tax_forms": 0,
+        "side_letters": 1,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "final_digital",
+        "languages": 1
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 162
+      },
+      "actual_hours": 192
+    },
+    {
+      "id": "REQ-002",
+      "codename": "Project Larkspur",
+      "received": "2026-06-13",
+      "completed": "2026-07-01",
+      "split": "train",
+      "request_text": "Hi team, we are launching Project Larkspur, a infrastructure fund, and would like you to digitize the subscription documents.\n\nAttached is the 27-page subscription document. We need separate paths for 5 investor types: corporate entities, foundations, individuals, trusts and IRAs. We count roughly 151 fillable fields across the booklet. A fair number of questions depend on earlier answers. Each subscription needs a single signature. There are 2 side letters whose terms must be reflected. Some of the source pages are scans of printed copies. We also need the flow in German. We'd like the completed data pushed to our fund administrator's system. Please plan for 1 review round with our counsel.\n\nPlease let us know your estimate and timeline.\n\nOperations team, Project Larkspur (fictional)",
+      "missing_at_intake": [
+        "tax_forms"
+      ],
+      "stated_factors": {
+        "pages": 27,
+        "fields": 151,
+        "investor_types": 5,
+        "signers": 1,
+        "tax_forms": null,
+        "side_letters": 2,
+        "review_rounds": 1,
+        "integration": true,
+        "conditional_logic": "moderate",
+        "source_quality": "scanned",
+        "languages": 1
+      },
+      "confirmed_factors": {
+        "pages": 27,
+        "fields": 151,
+        "investor_types": 5,
+        "signers": 1,
+        "tax_forms": 2,
+        "side_letters": 2,
+        "review_rounds": 1,
+        "integration": true,
+        "conditional_logic": "moderate",
+        "source_quality": "scanned",
+        "languages": 1
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 99
+      },
+      "actual_hours": 144
+    },
+    {
+      "id": "REQ-003",
+      "codename": "Project Basalt",
+      "received": "2026-06-17",
+      "completed": "2026-07-05",
+      "split": "train",
+      "request_text": "Hi team, we are launching Project Basalt, a feeder fund, and would like you to digitize the subscription documents.\n\nThe full subscription package is 23 pages including annexes. We need separate paths for 3 investor types: ERISA plans, IRAs and individuals. Our team thinks there are around 73 data points investors have to complete. The booklet is heavy on conditional sections: many questions only apply depending on investor type, jurisdiction and accreditation status. Some investors will have 2 people signing. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). There are 2 side letters whose terms must be reflected. The documents are final, digital PDFs. Everything is in English. No system integration is needed; a completed PDF is fine. Please plan for 3 review rounds with our counsel.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Basalt (fictional)",
+      "missing_at_intake": [],
+      "stated_factors": {
+        "pages": 23,
+        "fields": 73,
+        "investor_types": 3,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 2,
+        "review_rounds": 3,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 23,
+        "fields": 73,
+        "investor_types": 3,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 2,
+        "review_rounds": 3,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 63
+      },
+      "actual_hours": 71
+    },
+    {
+      "id": "REQ-004",
+      "codename": "Project Juniper",
+      "received": "2026-06-25",
+      "completed": "2026-07-24",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Juniper (venture fund) and need it set up as an online flow.\n\nThe full subscription package is 84 pages including annexes. We need separate paths for 2 investor types: foundations and family offices. A fair number of questions depend on earlier answers. Investors will need to complete 2 tax forms (W-9 and W-8BEN). There are 2 side letters whose terms must be reflected. The documents are final, digital PDFs. Everything is in English. No system integration is needed; a completed PDF is fine. Please plan for 2 review rounds with our counsel.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Juniper (fictional)",
+      "missing_at_intake": [
+        "fields",
+        "signers"
+      ],
+      "stated_factors": {
+        "pages": 84,
+        "fields": null,
+        "investor_types": 2,
+        "signers": null,
+        "tax_forms": 2,
+        "side_letters": 2,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 84,
+        "fields": 582,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 2,
+        "side_letters": 2,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 81
+      },
+      "actual_hours": 98
+    },
+    {
+      "id": "REQ-005",
+      "codename": "Project Marlin",
+      "received": "2026-06-30",
+      "completed": "2026-07-13",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Marlin (growth equity fund) and need it set up as an online flow.\n\nWe need separate paths for 2 investor types: trusts and foundations. We count roughly 496 fillable fields across the booklet. There is a little branching, mostly entity versus individual. Each subscription can need up to 2 signatories. Investors will need to complete 2 tax forms (W-9 and W-8BEN). We are not expecting any side letters. The documents are final, digital PDFs. We also need the flow in French. We'd like the completed data pushed to our fund administrator's system. Please plan for 2 review rounds with our counsel.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Marlin (fictional)",
+      "missing_at_intake": [
+        "pages"
+      ],
+      "stated_factors": {
+        "pages": null,
+        "fields": 496,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 2,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "light",
+        "source_quality": "final_digital",
+        "languages": 1
+      },
+      "confirmed_factors": {
+        "pages": 93,
+        "fields": 496,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 2,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "light",
+        "source_quality": "final_digital",
+        "languages": 1
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 82
+      },
+      "actual_hours": 184
+    },
+    {
+      "id": "REQ-006",
+      "codename": "Project Quarry",
+      "received": "2026-07-04",
+      "completed": "2026-07-20",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Quarry (infrastructure fund) and need it set up as an online flow.\n\nWe need separate paths for 4 investor types: individuals, family offices, funds of funds and trusts. We count roughly 562 fillable fields across the booklet. A fair number of questions depend on earlier answers. Some investors will have 2 people signing. The documents are final, digital PDFs. Everything is in English. No system integration is needed; a completed PDF is fine. Please plan for 4 review rounds with our counsel.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Quarry (fictional)",
+      "missing_at_intake": [
+        "pages",
+        "tax_forms",
+        "side_letters"
+      ],
+      "stated_factors": {
+        "pages": null,
+        "fields": 562,
+        "investor_types": 4,
+        "signers": 2,
+        "tax_forms": null,
+        "side_letters": null,
+        "review_rounds": 4,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 90,
+        "fields": 562,
+        "investor_types": 4,
+        "signers": 2,
+        "tax_forms": 2,
+        "side_letters": 3,
+        "review_rounds": 4,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 76.5
+      },
+      "actual_hours": 159.5
+    },
+    {
+      "id": "REQ-007",
+      "codename": "Project Saffron",
+      "received": "2026-07-08",
+      "completed": "2026-07-26",
+      "split": "train",
+      "request_text": "Hi, could you scope the digitization of the subscription documents for Project Saffron, our new real estate fund?\n\nAttached is the 62-page subscription document. All investors will subscribe as individuals. There is a little branching, mostly entity versus individual. Some investors will have 2 people signing. Investors will need to complete 4 tax forms (W-9, W-8BEN, W-8BEN-E and W-8IMY). We are not expecting any side letters. The documents are final, digital PDFs. Everything is in English. No system integration is needed; a completed PDF is fine. Please plan for 1 review round with our counsel.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Saffron (fictional)",
+      "missing_at_intake": [
+        "fields"
+      ],
+      "stated_factors": {
+        "pages": 62,
+        "fields": null,
+        "investor_types": 1,
+        "signers": 2,
+        "tax_forms": 4,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 62,
+        "fields": 300,
+        "investor_types": 1,
+        "signers": 2,
+        "tax_forms": 4,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 55
+      },
+      "actual_hours": 66.5
+    },
+    {
+      "id": "REQ-008",
+      "codename": "Project Tamarack",
+      "received": "2026-07-12",
+      "completed": "2026-07-22",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Tamarack (secondaries fund) and need it set up as an online flow.\n\nAttached is the 204-page subscription document. We count roughly 632 fillable fields across the booklet. The booklet is heavy on conditional sections: many questions only apply depending on investor type, jurisdiction and accreditation status. Each subscription needs a single signature. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). We are not expecting any side letters. Some of the source pages are scans of printed copies. We also need the flow in Spanish. No system integration is needed; a completed PDF is fine.\n\nCan you tell us how long this will take?\n\nOperations team, Project Tamarack (fictional)",
+      "missing_at_intake": [
+        "review_rounds",
+        "investor_types"
+      ],
+      "stated_factors": {
+        "pages": 204,
+        "fields": 632,
+        "investor_types": null,
+        "signers": 1,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": null,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "scanned",
+        "languages": 1
+      },
+      "confirmed_factors": {
+        "pages": 204,
+        "fields": 632,
+        "investor_types": 5,
+        "signers": 1,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "scanned",
+        "languages": 1
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 276.5
+      },
+      "actual_hours": 453
+    },
+    {
+      "id": "REQ-009",
+      "codename": "Project Wren",
+      "received": "2026-07-20",
+      "completed": "2026-08-05",
+      "split": "train",
+      "request_text": "Hi, could you scope the digitization of the subscription documents for Project Wren, our new secondaries fund?\n\nThe full subscription package is 77 pages including annexes. We need separate paths for 4 investor types: individuals, family offices, trusts and IRAs. Our team thinks there are around 293 data points investors have to complete. A fair number of questions depend on earlier answers. Each subscription can need up to 2 signatories. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). We are not expecting any side letters. The documents are final, digital PDFs. Everything is in English. We'd like the completed data pushed to our fund administrator's system. Our legal team usually does 2 rounds of review.\n\nPlease let us know your estimate and timeline.\n\nOperations team, Project Wren (fictional)",
+      "missing_at_intake": [],
+      "stated_factors": {
+        "pages": 77,
+        "fields": 293,
+        "investor_types": 4,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 77,
+        "fields": 293,
+        "investor_types": 4,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 92.5
+      },
+      "actual_hours": 125.5
+    },
+    {
+      "id": "REQ-010",
+      "codename": "Project Halcyon",
+      "received": "2026-07-28",
+      "completed": "2026-08-12",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Halcyon (credit fund) and need it set up as an online flow.\n\nThe full subscription package is 227 pages including annexes. We need separate paths for 3 investor types: individuals, IRAs and corporate entities. A fair number of questions depend on earlier answers. Each subscription needs a single signature. Investors will need to complete 6 tax forms (W-9, W-8BEN, W-8BEN-E, W-8IMY, a CRS self-certification and W-8ECI). We are not expecting any side letters. The documents are final, digital PDFs. Everything is in English. Please plan for 1 review round with our counsel.\n\nPlease let us know your estimate and timeline.\n\nOperations team, Project Halcyon (fictional)",
+      "missing_at_intake": [
+        "integration",
+        "fields"
+      ],
+      "stated_factors": {
+        "pages": 227,
+        "fields": null,
+        "investor_types": 3,
+        "signers": 1,
+        "tax_forms": 6,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": null,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 227,
+        "fields": 1399,
+        "investor_types": 3,
+        "signers": 1,
+        "tax_forms": 6,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": true,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 156.5
+      },
+      "actual_hours": 292
+    },
+    {
+      "id": "REQ-011",
+      "codename": "Project Ironwood",
+      "received": "2026-08-05",
+      "completed": "2026-08-31",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Ironwood (feeder fund) and need it set up as an online flow.\n\nThe full subscription package is 228 pages including annexes. We need separate paths for 4 investor types: IRAs, family offices, funds of funds and corporate entities. We count roughly 1692 fillable fields across the booklet. A fair number of questions depend on earlier answers. Each subscription can need up to 2 signatories. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). We are not expecting any side letters. Some of the source pages are scans of printed copies. We also need the flow in German. No system integration is needed; a completed PDF is fine. Please plan for 1 review round with our counsel.\n\nCan you tell us how long this will take?\n\nOperations team, Project Ironwood (fictional)",
+      "missing_at_intake": [],
+      "stated_factors": {
+        "pages": 228,
+        "fields": 1692,
+        "investor_types": 4,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "scanned",
+        "languages": 1
+      },
+      "confirmed_factors": {
+        "pages": 228,
+        "fields": 1692,
+        "investor_types": 4,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "scanned",
+        "languages": 1
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 311
+      },
+      "actual_hours": 422
+    },
+    {
+      "id": "REQ-012",
+      "codename": "Project Lumen",
+      "received": "2026-08-13",
+      "completed": "2026-08-23",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Lumen (venture fund) and need it set up as an online flow.\n\nAttached is the 14-page subscription document. Our team thinks there are around 65 data points investors have to complete. A fair number of questions depend on earlier answers. Some investors will have 2 people signing. No tax forms are needed in this flow. We are not expecting any side letters. The documents are still in draft and counsel may revise them. We also need the flow in Japanese and German. No system integration is needed; a completed PDF is fine.\n\nPlease let us know your estimate and timeline.\n\nOperations team, Project Lumen (fictional)",
+      "missing_at_intake": [
+        "investor_types",
+        "review_rounds"
+      ],
+      "stated_factors": {
+        "pages": 14,
+        "fields": 65,
+        "investor_types": null,
+        "signers": 2,
+        "tax_forms": 0,
+        "side_letters": 0,
+        "review_rounds": null,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "draft",
+        "languages": 2
+      },
+      "confirmed_factors": {
+        "pages": 14,
+        "fields": 65,
+        "investor_types": 1,
+        "signers": 2,
+        "tax_forms": 0,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "draft",
+        "languages": 2
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 65
+      },
+      "actual_hours": 62.5
+    },
+    {
+      "id": "REQ-013",
+      "codename": "Project Meridian",
+      "received": "2026-08-18",
+      "completed": "2026-08-29",
+      "split": "train",
+      "request_text": "Hi, could you scope the digitization of the subscription documents for Project Meridian, our new real estate fund?\n\nThe subscription booklet runs to about 155 pages. We need separate paths for 2 investor types: funds of funds and family offices. We count roughly 1138 fillable fields across the booklet. The booklet is heavy on conditional sections: many questions only apply depending on investor type, jurisdiction and accreditation status. Some investors will have 3 people signing. No tax forms are needed in this flow. There is 1 side letter whose terms must be reflected. The documents are still in draft and counsel may revise them. We also need the flow in Japanese and French. We'd like the completed data pushed to our fund administrator's system. Our legal team usually does 3 rounds of review.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Meridian (fictional)",
+      "missing_at_intake": [],
+      "stated_factors": {
+        "pages": 155,
+        "fields": 1138,
+        "investor_types": 2,
+        "signers": 3,
+        "tax_forms": 0,
+        "side_letters": 1,
+        "review_rounds": 3,
+        "integration": true,
+        "conditional_logic": "heavy",
+        "source_quality": "draft",
+        "languages": 2
+      },
+      "confirmed_factors": {
+        "pages": 155,
+        "fields": 1138,
+        "investor_types": 2,
+        "signers": 3,
+        "tax_forms": 0,
+        "side_letters": 1,
+        "review_rounds": 3,
+        "integration": true,
+        "conditional_logic": "heavy",
+        "source_quality": "draft",
+        "languages": 2
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 386.5
+      },
+      "actual_hours": 529
+    },
+    {
+      "id": "REQ-014",
+      "codename": "Project Nimbus",
+      "received": "2026-08-26",
+      "completed": "2026-09-23",
+      "split": "train",
+      "request_text": "Hi team, we are launching Project Nimbus, a infrastructure fund, and would like you to digitize the subscription documents.\n\nAttached is the 152-page subscription document. We need separate paths for 6 investor types: ERISA plans, funds of funds, foundations, IRAs, corporate entities and trusts. We count roughly 886 fillable fields across the booklet. There is a little branching, mostly entity versus individual. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). Some of the source pages are scans of printed copies. Everything is in English. No system integration is needed; a completed PDF is fine. Please plan for 2 review rounds with our counsel.\n\nPlease let us know your estimate and timeline.\n\nOperations team, Project Nimbus (fictional)",
+      "missing_at_intake": [
+        "signers",
+        "side_letters"
+      ],
+      "stated_factors": {
+        "pages": 152,
+        "fields": 886,
+        "investor_types": 6,
+        "signers": null,
+        "tax_forms": 3,
+        "side_letters": null,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 152,
+        "fields": 886,
+        "investor_types": 6,
+        "signers": 1,
+        "tax_forms": 3,
+        "side_letters": 7,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 151.5
+      },
+      "actual_hours": 212.5
+    },
+    {
+      "id": "REQ-015",
+      "codename": "Project Osprey",
+      "received": "2026-09-02",
+      "completed": "2026-09-28",
+      "split": "train",
+      "request_text": "Hi team, we are launching Project Osprey, a feeder fund, and would like you to digitize the subscription documents.\n\nThe subscription booklet runs to about 105 pages. We need separate paths for 4 investor types: family offices, foundations, ERISA plans and corporate entities. We count roughly 773 fillable fields across the booklet. There is a little branching, mostly entity versus individual. Each subscription needs a single signature. We are not expecting any side letters. The documents are final, digital PDFs. Everything is in English. Please plan for 2 review rounds with our counsel.\n\nCan you tell us how long this will take?\n\nOperations team, Project Osprey (fictional)",
+      "missing_at_intake": [
+        "tax_forms",
+        "integration"
+      ],
+      "stated_factors": {
+        "pages": 105,
+        "fields": 773,
+        "investor_types": 4,
+        "signers": 1,
+        "tax_forms": null,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": null,
+        "conditional_logic": "light",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 105,
+        "fields": 773,
+        "investor_types": 4,
+        "signers": 1,
+        "tax_forms": 0,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 98
+      },
+      "actual_hours": 95
+    },
+    {
+      "id": "REQ-016",
+      "codename": "Project Pinnacle",
+      "received": "2026-09-06",
+      "completed": "2026-10-03",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Pinnacle (venture fund) and need it set up as an online flow.\n\nAttached is the 65-page subscription document. We need separate paths for 5 investor types: foundations, corporate entities, funds of funds, individuals and trusts. We count roughly 396 fillable fields across the booklet. Investors will need to complete 1 tax form (W-9). We are not expecting any side letters. The documents are final, digital PDFs. Everything is in English. No system integration is needed; a completed PDF is fine. Our legal team usually does 2 rounds of review.\n\nCan you tell us how long this will take?\n\nOperations team, Project Pinnacle (fictional)",
+      "missing_at_intake": [
+        "conditional_logic",
+        "signers"
+      ],
+      "stated_factors": {
+        "pages": 65,
+        "fields": 396,
+        "investor_types": 5,
+        "signers": null,
+        "tax_forms": 1,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": null,
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 65,
+        "fields": 396,
+        "investor_types": 5,
+        "signers": 1,
+        "tax_forms": 1,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 79
+      },
+      "actual_hours": 97
+    },
+    {
+      "id": "REQ-017",
+      "codename": "Project Riverstone",
+      "received": "2026-09-14",
+      "completed": "2026-10-07",
+      "split": "train",
+      "request_text": "Hello, we are preparing the subscription package for Project Riverstone (secondaries fund) and need it set up as an online flow.\n\nThe subscription booklet runs to about 100 pages. We need separate paths for 3 investor types: individuals, foundations and corporate entities. Our team thinks there are around 472 data points investors have to complete. A fair number of questions depend on earlier answers. Each subscription needs a single signature. We are not expecting any side letters. The documents are final, digital PDFs. Everything is in English. Please plan for 3 review rounds with our counsel.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Riverstone (fictional)",
+      "missing_at_intake": [
+        "tax_forms",
+        "integration"
+      ],
+      "stated_factors": {
+        "pages": 100,
+        "fields": 472,
+        "investor_types": 3,
+        "signers": 1,
+        "tax_forms": null,
+        "side_letters": 0,
+        "review_rounds": 3,
+        "integration": null,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 100,
+        "fields": 472,
+        "investor_types": 3,
+        "signers": 1,
+        "tax_forms": 2,
+        "side_letters": 0,
+        "review_rounds": 3,
+        "integration": true,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 96
+      },
+      "actual_hours": 126
+    },
+    {
+      "id": "REQ-018",
+      "codename": "Project Sable",
+      "received": "2026-09-19",
+      "completed": "2026-10-17",
+      "split": "train",
+      "request_text": "Hi team, we are launching Project Sable, a venture fund, and would like you to digitize the subscription documents.\n\nAttached is the 72-page subscription document. We need separate paths for 3 investor types: family offices, funds of funds and IRAs. Our team thinks there are around 383 data points investors have to complete. Each subscription needs a single signature. Investors will need to complete 4 tax forms (W-9, W-8BEN, W-8BEN-E and W-8IMY). We are not expecting any side letters. Some of the source pages are scans of printed copies. Everything is in English. No system integration is needed; a completed PDF is fine. Please plan for 4 review rounds with our counsel.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Sable (fictional)",
+      "missing_at_intake": [
+        "conditional_logic"
+      ],
+      "stated_factors": {
+        "pages": 72,
+        "fields": 383,
+        "investor_types": 3,
+        "signers": 1,
+        "tax_forms": 4,
+        "side_letters": 0,
+        "review_rounds": 4,
+        "integration": false,
+        "conditional_logic": null,
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 72,
+        "fields": 383,
+        "investor_types": 3,
+        "signers": 1,
+        "tax_forms": 4,
+        "side_letters": 0,
+        "review_rounds": 4,
+        "integration": false,
+        "conditional_logic": "none",
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 99
+      },
+      "actual_hours": 101
+    },
+    {
+      "id": "REQ-019",
+      "codename": "Project Tidewater",
+      "received": "2026-09-26",
+      "completed": "2026-10-10",
+      "split": "train",
+      "request_text": "Hi team, we are launching Project Tidewater, a credit fund, and would like you to digitize the subscription documents.\n\nThe subscription booklet runs to about 64 pages. We need separate paths for 3 investor types: foundations, trusts and ERISA plans. There is a little branching, mostly entity versus individual. Each subscription can need up to 2 signatories. We are not expecting any side letters. The documents are still in draft and counsel may revise them. Everything is in English. Please plan for 2 review rounds with our counsel.\n\nCan you tell us how long this will take?\n\nOperations team, Project Tidewater (fictional)",
+      "missing_at_intake": [
+        "integration",
+        "tax_forms",
+        "fields"
+      ],
+      "stated_factors": {
+        "pages": 64,
+        "fields": null,
+        "investor_types": 3,
+        "signers": 2,
+        "tax_forms": null,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": null,
+        "conditional_logic": "light",
+        "source_quality": "draft",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 64,
+        "fields": 404,
+        "investor_types": 3,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "light",
+        "source_quality": "draft",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 78
+      },
+      "actual_hours": 123.5
+    },
+    {
+      "id": "REQ-020",
+      "codename": "Project Umber",
+      "received": "2026-10-04",
+      "completed": "2026-10-28",
+      "split": "train",
+      "request_text": "Hi team, we are launching Project Umber, a feeder fund, and would like you to digitize the subscription documents.\n\nThe subscription booklet runs to about 66 pages. We need separate paths for 4 investor types: corporate entities, individuals, family offices and IRAs. Our team thinks there are around 480 data points investors have to complete. Some investors will have 3 people signing. No tax forms are needed in this flow. We are not expecting any side letters. The documents are final, digital PDFs. Everything is in English. We'd like the completed data pushed to our fund administrator's system. Please plan for 2 review rounds with our counsel.\n\nPlease let us know your estimate and timeline.\n\nOperations team, Project Umber (fictional)",
+      "missing_at_intake": [
+        "conditional_logic"
+      ],
+      "stated_factors": {
+        "pages": 66,
+        "fields": 480,
+        "investor_types": 4,
+        "signers": 3,
+        "tax_forms": 0,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": null,
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 66,
+        "fields": 480,
+        "investor_types": 4,
+        "signers": 3,
+        "tax_forms": 0,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "none",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 87.5
+      },
+      "actual_hours": 89.5
+    },
+    {
+      "id": "REQ-021",
+      "codename": "Project Vantage",
+      "received": "2026-10-10",
+      "completed": "2026-10-23",
+      "split": "holdout",
+      "request_text": "Hi team, we are launching Project Vantage, a buyout fund, and would like you to digitize the subscription documents.\n\nThe subscription booklet runs to about 160 pages. We need separate paths for 3 investor types: foundations, individuals and IRAs. We count roughly 833 fillable fields across the booklet. The booklet is heavy on conditional sections: many questions only apply depending on investor type, jurisdiction and accreditation status. Each subscription needs a single signature. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). There are 3 side letters whose terms must be reflected. The documents are still in draft and counsel may revise them. We also need the flow in French and German. No system integration is needed; a completed PDF is fine. Please plan for 1 review round with our counsel.\n\nCan you tell us how long this will take?\n\nOperations team, Project Vantage (fictional)",
+      "missing_at_intake": [],
+      "stated_factors": {
+        "pages": 160,
+        "fields": 833,
+        "investor_types": 3,
+        "signers": 1,
+        "tax_forms": 3,
+        "side_letters": 3,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "draft",
+        "languages": 2
+      },
+      "confirmed_factors": {
+        "pages": 160,
+        "fields": 833,
+        "investor_types": 3,
+        "signers": 1,
+        "tax_forms": 3,
+        "side_letters": 3,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "draft",
+        "languages": 2
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 366
+      },
+      "actual_hours": 456.5
+    },
+    {
+      "id": "REQ-022",
+      "codename": "Project Willow",
+      "received": "2026-10-18",
+      "completed": "2026-10-30",
+      "split": "holdout",
+      "request_text": "Hi team, we are launching Project Willow, a buyout fund, and would like you to digitize the subscription documents.\n\nThe subscription booklet runs to about 23 pages. We need separate paths for 2 investor types: funds of funds and trusts. Our team thinks there are around 138 data points investors have to complete. A fair number of questions depend on earlier answers. Some investors will have 2 people signing. Investors will need to complete 2 tax forms (W-9 and W-8BEN). There are 2 side letters whose terms must be reflected. Everything is in English. Our legal team usually does 2 rounds of review.\n\nPlease let us know your estimate and timeline.\n\nOperations team, Project Willow (fictional)",
+      "missing_at_intake": [
+        "integration",
+        "source_quality"
+      ],
+      "stated_factors": {
+        "pages": 23,
+        "fields": 138,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 2,
+        "side_letters": 2,
+        "review_rounds": 2,
+        "integration": null,
+        "conditional_logic": "moderate",
+        "source_quality": null,
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 23,
+        "fields": 138,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 2,
+        "side_letters": 2,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "moderate",
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 46
+      },
+      "actual_hours": 75.5
+    },
+    {
+      "id": "REQ-023",
+      "codename": "Project Yarrow",
+      "received": "2026-10-24",
+      "completed": "2026-11-21",
+      "split": "holdout",
+      "request_text": "Hello, we are preparing the subscription package for Project Yarrow (secondaries fund) and need it set up as an online flow.\n\nThe full subscription package is 40 pages including annexes. We need separate paths for 2 investor types: foundations and IRAs. We count roughly 279 fillable fields across the booklet. There is a little branching, mostly entity versus individual. Each subscription can need up to 3 signatories. Investors will need to complete 2 tax forms (W-9 and W-8BEN). There are 2 side letters whose terms must be reflected. The documents are still in draft and counsel may revise them. We'd like the completed data pushed to our fund administrator's system. Please plan for 2 review rounds with our counsel.\n\nPlease let us know your estimate and timeline.\n\nOperations team, Project Yarrow (fictional)",
+      "missing_at_intake": [
+        "languages"
+      ],
+      "stated_factors": {
+        "pages": 40,
+        "fields": 279,
+        "investor_types": 2,
+        "signers": 3,
+        "tax_forms": 2,
+        "side_letters": 2,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "light",
+        "source_quality": "draft",
+        "languages": null
+      },
+      "confirmed_factors": {
+        "pages": 40,
+        "fields": 279,
+        "investor_types": 2,
+        "signers": 3,
+        "tax_forms": 2,
+        "side_letters": 2,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "light",
+        "source_quality": "draft",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 81
+      },
+      "actual_hours": 97
+    },
+    {
+      "id": "REQ-024",
+      "codename": "Project Zephyr",
+      "received": "2026-10-28",
+      "completed": "2026-11-19",
+      "split": "holdout",
+      "request_text": "Hello, we are preparing the subscription package for Project Zephyr (credit fund) and need it set up as an online flow.\n\nThe full subscription package is 25 pages including annexes. We need separate paths for 2 investor types: IRAs and individuals. Our team thinks there are around 167 data points investors have to complete. A fair number of questions depend on earlier answers. Some investors will have 2 people signing. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). We are not expecting any side letters. The documents are final, digital PDFs. Everything is in English. Our legal team usually does 4 rounds of review.\n\nCan you tell us how long this will take?\n\nOperations team, Project Zephyr (fictional)",
+      "missing_at_intake": [
+        "integration"
+      ],
+      "stated_factors": {
+        "pages": 25,
+        "fields": 167,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 4,
+        "integration": null,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 25,
+        "fields": 167,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 4,
+        "integration": true,
+        "conditional_logic": "moderate",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 49.5
+      },
+      "actual_hours": 84.5
+    },
+    {
+      "id": "REQ-025",
+      "codename": "Project Alder",
+      "received": "2026-11-03",
+      "completed": "2026-11-18",
+      "split": "holdout",
+      "request_text": "Hi, could you scope the digitization of the subscription documents for Project Alder, our new credit fund?\n\nThe subscription booklet runs to about 240 pages. We count roughly 1635 fillable fields across the booklet. There is a little branching, mostly entity versus individual. Each subscription can need up to 4 signatories. Investors will need to complete 1 tax form (W-9). We are not expecting any side letters. Some of the source pages are scans of printed copies. Everything is in English. No system integration is needed; a completed PDF is fine.\n\nCan you tell us how long this will take?\n\nOperations team, Project Alder (fictional)",
+      "missing_at_intake": [
+        "review_rounds",
+        "investor_types"
+      ],
+      "stated_factors": {
+        "pages": 240,
+        "fields": 1635,
+        "investor_types": null,
+        "signers": 4,
+        "tax_forms": 1,
+        "side_letters": 0,
+        "review_rounds": null,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 240,
+        "fields": 1635,
+        "investor_types": 3,
+        "signers": 4,
+        "tax_forms": 1,
+        "side_letters": 0,
+        "review_rounds": 3,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 210
+      },
+      "actual_hours": 261.5
+    },
+    {
+      "id": "REQ-026",
+      "codename": "Project Bramble",
+      "received": "2026-11-11",
+      "completed": "2026-11-21",
+      "split": "holdout",
+      "request_text": "Hi team, we are launching Project Bramble, a infrastructure fund, and would like you to digitize the subscription documents.\n\nThe full subscription package is 90 pages including annexes. All investors will subscribe as individuals. Our team thinks there are around 362 data points investors have to complete. The booklet is heavy on conditional sections: many questions only apply depending on investor type, jurisdiction and accreditation status. Each subscription can need up to 2 signatories. No tax forms are needed in this flow. There is 1 side letter whose terms must be reflected. The documents are final, digital PDFs. Everything is in English. No system integration is needed; a completed PDF is fine. Our legal team usually does 2 rounds of review.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Bramble (fictional)",
+      "missing_at_intake": [],
+      "stated_factors": {
+        "pages": 90,
+        "fields": 362,
+        "investor_types": 1,
+        "signers": 2,
+        "tax_forms": 0,
+        "side_letters": 1,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 90,
+        "fields": 362,
+        "investor_types": 1,
+        "signers": 2,
+        "tax_forms": 0,
+        "side_letters": 1,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "final_digital",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 91.5
+      },
+      "actual_hours": 127
+    },
+    {
+      "id": "REQ-027",
+      "codename": "Project Cobalt",
+      "received": "2026-11-19",
+      "completed": "2026-12-08",
+      "split": "holdout",
+      "request_text": "Hello, we are preparing the subscription package for Project Cobalt (buyout fund) and need it set up as an online flow.\n\nAttached is the 81-page subscription document. We need separate paths for 6 investor types: IRAs, ERISA plans, corporate entities, trusts, funds of funds and individuals. We count roughly 600 fillable fields across the booklet. Some investors will have 3 people signing. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). We are not expecting any side letters. The documents are still in draft and counsel may revise them. Everything is in English. No system integration is needed; a completed PDF is fine. Our legal team usually does 2 rounds of review.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Cobalt (fictional)",
+      "missing_at_intake": [
+        "conditional_logic"
+      ],
+      "stated_factors": {
+        "pages": 81,
+        "fields": 600,
+        "investor_types": 6,
+        "signers": 3,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": null,
+        "source_quality": "draft",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 81,
+        "fields": 600,
+        "investor_types": 6,
+        "signers": 3,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "heavy",
+        "source_quality": "draft",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 136
+      },
+      "actual_hours": 230.5
+    },
+    {
+      "id": "REQ-028",
+      "codename": "Project Driftwood",
+      "received": "2026-11-26",
+      "completed": "2026-12-10",
+      "split": "holdout",
+      "request_text": "Hello, we are preparing the subscription package for Project Driftwood (feeder fund) and need it set up as an online flow.\n\nThe subscription booklet runs to about 100 pages. We need separate paths for 5 investor types: trusts, foundations, corporate entities, ERISA plans and family offices. We count roughly 469 fillable fields across the booklet. There is a little branching, mostly entity versus individual. Each subscription needs a single signature. Some of the source pages are scans of printed copies. Everything is in English. No system integration is needed; a completed PDF is fine.\n\nWe would like to go live soon, so an estimate this week would help.\n\nOperations team, Project Driftwood (fictional)",
+      "missing_at_intake": [
+        "review_rounds",
+        "tax_forms",
+        "side_letters"
+      ],
+      "stated_factors": {
+        "pages": 100,
+        "fields": 469,
+        "investor_types": 5,
+        "signers": 1,
+        "tax_forms": null,
+        "side_letters": null,
+        "review_rounds": null,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "confirmed_factors": {
+        "pages": 100,
+        "fields": 469,
+        "investor_types": 5,
+        "signers": 1,
+        "tax_forms": 2,
+        "side_letters": 2,
+        "review_rounds": 2,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "scanned",
+        "languages": 0
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 102
+      },
+      "actual_hours": 138
+    },
+    {
+      "id": "REQ-029",
+      "codename": "Project Ember",
+      "received": "2026-12-02",
+      "completed": "2026-12-28",
+      "split": "holdout",
+      "request_text": "Hello, we are preparing the subscription package for Project Ember (secondaries fund) and need it set up as an online flow.\n\nThe subscription booklet runs to about 44 pages. All investors will subscribe as individuals. We count roughly 201 fillable fields across the booklet. Each subscription needs a single signature. There is 1 side letter whose terms must be reflected. We also need the flow in Japanese. We'd like the completed data pushed to our fund administrator's system. Please plan for 2 review rounds with our counsel.\n\nCan you tell us how long this will take?\n\nOperations team, Project Ember (fictional)",
+      "missing_at_intake": [
+        "conditional_logic",
+        "tax_forms",
+        "source_quality"
+      ],
+      "stated_factors": {
+        "pages": 44,
+        "fields": 201,
+        "investor_types": 1,
+        "signers": 1,
+        "tax_forms": null,
+        "side_letters": 1,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": null,
+        "source_quality": null,
+        "languages": 1
+      },
+      "confirmed_factors": {
+        "pages": 44,
+        "fields": 201,
+        "investor_types": 1,
+        "signers": 1,
+        "tax_forms": 1,
+        "side_letters": 1,
+        "review_rounds": 2,
+        "integration": true,
+        "conditional_logic": "heavy",
+        "source_quality": "draft",
+        "languages": 1
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 79.5
+      },
+      "actual_hours": 181.5
+    },
+    {
+      "id": "REQ-030",
+      "codename": "Project Fjord",
+      "received": "2026-12-08",
+      "completed": "2026-12-24",
+      "split": "holdout",
+      "request_text": "Hello, we are preparing the subscription package for Project Fjord (secondaries fund) and need it set up as an online flow.\n\nAttached is the 23-page subscription document. We need separate paths for 2 investor types: foundations and trusts. We count roughly 121 fillable fields across the booklet. There is a little branching, mostly entity versus individual. Each subscription can need up to 2 signatories. Investors will need to complete 3 tax forms (W-9, W-8BEN and W-8BEN-E). We are not expecting any side letters. Some of the source pages are scans of printed copies. We also need the flow in Spanish. No system integration is needed; a completed PDF is fine. Our legal team usually does 1 round of review.\n\nCan you tell us how long this will take?\n\nOperations team, Project Fjord (fictional)",
+      "missing_at_intake": [],
+      "stated_factors": {
+        "pages": 23,
+        "fields": 121,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "scanned",
+        "languages": 1
+      },
+      "confirmed_factors": {
+        "pages": 23,
+        "fields": 121,
+        "investor_types": 2,
+        "signers": 2,
+        "tax_forms": 3,
+        "side_letters": 0,
+        "review_rounds": 1,
+        "integration": false,
+        "conditional_logic": "light",
+        "source_quality": "scanned",
+        "languages": 1
+      },
+      "estimate": {
+        "rules_version": "v1",
+        "hours": 51.5
+      },
+      "actual_hours": 61
+    }
+  ]
+}
