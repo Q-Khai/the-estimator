@@ -29,10 +29,35 @@
             <p class="muted">Paste what the client sent. It is kept with the estimate for later review.</p>
           </div>
         </div>
+        <div class="sample-row">
+          <label for="sample-select">Try a sample request</label>
+          <select id="sample-select"></select>
+        </div>
         <label class="field-label" for="request-name">Request name <span class="muted">(optional)</span></label>
         <input type="text" id="request-name" maxlength="80" placeholder="e.g. Project Kestrel subscription docs">
         <label class="field-label" for="request-text">Client request text</label>
         <textarea id="request-text" rows="8" placeholder="e.g. Hi team, we are launching Fund III and need our 52-page subscription booklet online for individuals, entities and trusts..."></textarea>
+      </section>
+
+      <section class="card" aria-labelledby="ai-title">
+        <div class="card-head">
+          <span class="step">AI</span>
+          <div>
+            <h2 id="ai-title">Read the request with AI</h2>
+            <p class="muted">Claude reads the request and proposes each scope factor with a quote as evidence. It leaves a factor empty when the request does not say. It never estimates hours: you review the reading, and the rules compute the estimate.</p>
+          </div>
+        </div>
+        <div class="ai-key-row">
+          <label class="field-label" for="ai-key">Your Anthropic API key <span class="muted">(for live reading)</span></label>
+          <input type="password" id="ai-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+          <p class="help">Kept in this page's memory only and sent only to Anthropic's API. It is not saved and is gone when you close or reload the page. Each reading is billed to your key.</p>
+        </div>
+        <div class="ai-buttons">
+          <button type="button" class="btn btn-primary" id="ai-read">Read with Claude</button>
+          <button type="button" class="btn btn-ghost" id="ai-pregen" title="Available for the 30 sample requests">Show pre-generated reading</button>
+        </div>
+        <p class="ai-status" id="ai-status" role="status" aria-live="polite"></p>
+        <div id="ai-result"></div>
       </section>
 
       <section class="card" aria-labelledby="factors-title">

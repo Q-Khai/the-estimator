@@ -6,6 +6,8 @@ Scope incoming client requests faster and more consistently, and get more accura
 
 **Status:** work in progress. A full README (problem, approach, limitations) will follow.
 
+**Try it:** pick a sample request at the top of the page, click **Show pre-generated reading**, review it, then **Apply to form**.
+
 ## Run locally
 
 Requires Node.js 18 or later. No dependencies to install.
@@ -21,6 +23,19 @@ npm run calibrate          # refits rules v2 from the sample log
 
 Hours = (base hours + additive factor hours) x complexity multipliers, rounded to 0.5h.
 All weights live in versioned rules files in [`rules/`](rules/). The calculation is deterministic and does not use AI.
+
+## Reading the request with AI
+
+Claude reads the client's request and proposes a value for each scope factor, quoting the sentence it relied on. When the request does not say, it leaves the factor empty instead of guessing, so the gap becomes a question for the client. It never estimates hours. A person reviews the reading and clicks **Apply to form**; the rules then compute the estimate.
+
+- **Checks on every reading** ([`js/ai-reader.js`](js/ai-reader.js)): each value must be valid for the rules (out-of-range values are dropped), and each quote must appear in the request text; a quote that does not is flagged for review.
+- **Live reading uses your own key.** Paste an Anthropic API key into the page. It stays in the page's memory only, is sent only to Anthropic's API, and is gone when the page is closed or reloaded. Calls go from the browser with the official SDK (`@anthropic-ai/sdk`, loaded from esm.sh), model `claude-opus-5-6`, structured outputs (a JSON schema built from the rules) and the server-side refusal fallback. Claude Opus 5.6 requires your organization to allow 30-day data retention.
+- **Pre-generated readings for the 30 samples** ([`data/readings.json`](data/readings.json)) let you see the step without a key. They were written by Claude (in Claude Code, during development) from the request text alone, following the same instructions and output format as the live reader. They are **not** output of the app's API call, and a live reading can differ.
+
+**Limits, stated plainly:**
+
+- The live API path was **not run against the real API** during development (no key was used). It is written to the official SDK and documentation and covered by tests with a stand-in SDK (request shape, response parsing, error messages). The SDK loading and client set-up were checked in a browser.
+- The pre-generated readings match the factors each sample states on all 330 factor values. That number says little about accuracy: the sample emails are built from fixed sentence templates, so they are easy to read. Real client emails are messier.
 
 ## Estimate log
 

@@ -2,6 +2,7 @@ import { estimate } from './engine.js';
 import { initLog } from './log-view.js';
 import { initCalibration } from './calibrate-view.js';
 import { questionsFor, questionsEmail } from './questions.js';
+import { initAiReader } from './ai-view.js';
 
 const RULES_INDEX_URL = 'rules/index.json';
 const CUSTOM_RULES_KEY = 'estimator.rules.custom.v1';
@@ -15,6 +16,7 @@ let rules = null;
 let shippedRules = [];
 let customRules = [];
 let calibration = null;
+let aiReader = null;
 let lastQuestions = [];
 let lastInputs = null;
 let lastResult = null;
@@ -209,6 +211,7 @@ function setActiveRules(version) {
   renderRulesPicker();
   renderEstimate();
   calibration?.refresh();
+  aiReader?.refresh();
 }
 
 function getCurrent() {
@@ -218,6 +221,20 @@ function getCurrent() {
     inputs: lastInputs,
     result: lastResult,
   };
+}
+
+// Set the factor form from a set of inputs (null = Unknown), e.g. a reviewed AI reading.
+function applyInputs(inputs) {
+  renderForm();
+  for (const f of rules.factors) {
+    const value = inputs[f.id];
+    const unknown = value === null || value === undefined;
+    form.querySelector(`[data-unknown="${f.id}"]`).checked = unknown;
+    if (!unknown) form.querySelector(`[name="${f.id}"]`).value = String(value);
+  }
+  syncDisabled();
+  renderEstimate();
+  document.getElementById('factors-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // Put a logged request back into the form, so it can be reviewed or re-estimated.
@@ -281,6 +298,7 @@ async function init() {
     }
   });
   document.getElementById('rules-select').addEventListener('change', (e) => setActiveRules(e.target.value));
+  aiReader = await initAiReader({ getRules: () => rules, applyInputs });
 
   const log = await initLog({ rules, getCurrent, loadIntoForm, onChange: () => calibration?.refresh() });
   calibration = initCalibration({
