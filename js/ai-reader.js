@@ -69,6 +69,8 @@ ${rules.factors.map(describeFactor).join('\n')}
 How to read:
 - Give a factor a value only when the request states it or states something that clearly settles it (for example "all investors subscribe as individuals" settles investor types = 1; "everything is in English" settles languages = 0; "no side letters" settles side_letters = 0).
 - When the request does not say, or is vague, set value to null. Do not fill in a typical value: missing information is useful to the team, a guess hides it.
+- If the request gives conflicting values for a factor and does not say which is right, set value to null and ask a question that names both values. A later correction that clearly replaces an earlier value settles it: use the corrected value.
+- Only use facts about this request. Numbers about the client's earlier funds or projects do not count.
 - evidence is the exact sentence or phrase from the request that supports the value, copied word for word. Use null when value is null.
 - Count items the client lists (for example three named investor types means 3).
 - summary: one or two sentences on what the client is asking for, in plain English.
@@ -90,6 +92,7 @@ const normalize = (s) => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
  */
 export function checkReading(reading, rules, requestText) {
   const problems = [];
+  const issues = []; // same as problems, as codes, so the interface can word them in any language
   if (!reading || typeof reading !== 'object' || !reading.factors) {
     return { ok: false, problems: ['The reading has no factors.'] };
   }
@@ -101,11 +104,15 @@ export function checkReading(reading, rules, requestText) {
     let value = item.value ?? null;
     if (value !== null && validateInputs(rules, { [f.id]: value }).length) {
       problems.push(`${f.label}: "${value}" is not a valid value, left empty.`);
+      issues.push({ id: f.id, code: 'invalid', value });
       value = null;
     }
     const evidence = value === null ? null : (item.evidence || null);
     const verified = value === null ? null : Boolean(evidence && text.includes(normalize(evidence)));
-    if (value !== null && !verified) problems.push(`${f.label}: the quoted evidence was not found in the request. Check this value.`);
+    if (value !== null && !verified) {
+      problems.push(`${f.label}: the quoted evidence was not found in the request. Check this value.`);
+      issues.push({ id: f.id, code: 'unverified' });
+    }
     factors[f.id] = { value, evidence, verified };
     inputs[f.id] = value;
   }
@@ -113,7 +120,7 @@ export function checkReading(reading, rules, requestText) {
   const questions = Array.isArray(reading.questions)
     ? reading.questions.filter((q) => q && typeof q.question === 'string' && q.question.trim())
     : [];
-  return { ok: true, summary: String(reading.summary || ''), factors, inputs, missing, questions, problems };
+  return { ok: true, summary: String(reading.summary || ''), factors, inputs, missing, questions, problems, issues };
 }
 
 /** How well readings match the factors each request actually states (for the simulated samples). */

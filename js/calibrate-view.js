@@ -3,6 +3,7 @@
 
 import { suggestRules, evaluate, splitForCalibration } from './calibrate.js';
 import { variance } from './log.js';
+import { t, factorLabel, baseLabel } from './i18n.js';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -18,30 +19,37 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
     result: document.getElementById('cal-result'),
   };
   let proposal = null;
+  let approvedMsg = '';
+  let approvedVersion = null;
+  const changeLabel = (c, rules) => {
+    if (c.key === 'base') return baseLabel(rules);
+    const f = rules.factors.find((x) => x.id === c.key);
+    return f ? factorLabel(f) : c.label;
+  };
 
   function renderVersions() {
     const { holdout } = splitForCalibration(getEntries());
     const active = getActive().version;
     if (!holdout.length) {
-      el.versions.innerHTML = '<p class="muted">No held-out records with actual hours in the log, so versions cannot be compared. Reset the log to the sample data to see the comparison.</p>';
+      el.versions.innerHTML = `<p class="muted">${t('cal.noHoldout')}</p>`;
       return;
     }
     const rows = getVersions().map((r) => {
       const intake = evaluate(r, holdout, 'intake');
       const conf = evaluate(r, holdout, 'confirmed');
       return `<tr class="${r.version === active ? 'is-active' : ''}">
-        <th scope="row">${esc(r.version)}${r.version === active ? ' <span class="tag tag-ok">active</span>' : ''}
-          <span class="detail">${esc(r.source === 'browser' ? 'Approved in this browser' : r.status === 'baseline' ? 'Baseline' : 'Calibrated, shipped with the app')}${r.based_on ? `, from ${esc(r.based_on)}` : ''}</span></th>
+        <th scope="row">${esc(r.version)}${r.version === active ? ` <span class="tag tag-ok">${t('cal.active')}</span>` : ''}
+          <span class="detail">${esc(t(r.source === 'browser' ? 'cal.srcBrowser' : r.status === 'baseline' ? 'cal.srcBaseline' : 'cal.srcShipped'))}${r.based_on ? esc(t('cal.from', { v: r.based_on })) : ''}</span></th>
         <td class="num">${pct(intake.meanAbsPct)}</td>
         <td class="num">${pct(conf.meanAbsPct)}</td>
         <td class="num">${intake.count ? `${Math.round(intake.within20 * 100)}%` : '–'}</td>
-        <td>${r.source === 'browser' ? `<button type="button" class="btn btn-ghost btn-small" data-delete="${esc(r.version)}">Delete</button>` : ''}</td>
+        <td>${r.source === 'browser' ? `<button type="button" class="btn btn-ghost btn-small" data-delete="${esc(r.version)}">${t('cal.delete')}</button>` : ''}</td>
       </tr>`;
     }).join('');
     el.versions.innerHTML = `
       <table class="cal-table">
-        <caption>Accuracy on ${holdout.length} held-out records (never used for fitting) · simulated data</caption>
-        <thead><tr><th scope="col">Rules</th><th scope="col" class="num">Mean abs. error at intake</th><th scope="col" class="num">…with confirmed scope</th><th scope="col" class="num">Within ±20% at intake</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <caption>${t('cal.caption', { n: holdout.length })}</caption>
+        <thead><tr><th scope="col">${t('cal.colRules')}</th><th scope="col" class="num">${t('cal.colIntake')}</th><th scope="col" class="num">${t('cal.colConfirmed')}</th><th scope="col" class="num">${t('cal.colWithin')}</th><th scope="col"><span class="sr-only">${t('log.colActions')}</span></th></tr></thead>
         <tbody>${rows}</tbody>
       </table>`;
   }
@@ -59,20 +67,20 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
     const mae = (list) => list.reduce((s, e) => s + Math.abs(variance(e).pct), 0) / list.length;
     const stats = [];
     if (intake.count && conf.count) {
-      stats.push(`<div class="stat"><div class="stat-value">${pct(intake.meanAbsPct)} → ${pct(conf.meanAbsPct)}</div><div class="stat-label">rules ${esc(active.version)} on held-out records: error with what the email said, then with the full scope confirmed</div></div>`);
+      stats.push(`<div class="stat"><div class="stat-value">${pct(intake.meanAbsPct)} → ${pct(conf.meanAbsPct)}</div><div class="stat-label">${esc(t('cal.gapIntake', { v: active.version }))}</div></div>`);
     }
     if (complete.length && partial.length) {
-      stats.push(`<div class="stat"><div class="stat-value">${pct(mae(complete))} vs ${pct(mae(partial))}</div><div class="stat-label">logged estimates: requests with every factor (${complete.length}) vs with something missing (${partial.length})</div></div>`);
+      stats.push(`<div class="stat"><div class="stat-value">${pct(mae(complete))} vs ${pct(mae(partial))}</div><div class="stat-label">${t('cal.gapLogged', { a: complete.length, b: partial.length })}</div></div>`);
     }
     if (!stats.length) { el.gap.innerHTML = ''; return; }
     el.gap.innerHTML = `
-      <h3 class="cal-subhead">Cost of missing information</h3>
+      <h3 class="cal-subhead">${t('cal.gapTitle')}</h3>
       <div class="gap-grid">${stats.join('')}</div>
-      <p class="log-note">Better weights cannot fix error that comes from information the client did not give. The questions listed with each estimate are there to close that gap before committing to a number. Simulated data.</p>`;
+      <p class="log-note">${t('cal.gapNote')}</p>`;
   }
 
   function renderProposal() {
-    if (!proposal) { el.result.innerHTML = ''; return; }
+    if (!proposal) { el.result.innerHTML = approvedMsg; return; }
     if (proposal.error) {
       el.result.innerHTML = `<p class="notice">${esc(proposal.error)}</p>`;
       return;
@@ -85,46 +93,50 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
     const afterC = evaluate(rules, holdout, 'confirmed');
     const better = holdout.length && after.meanAbsPct < before.meanAbsPct;
     const changeRows = changes.length
-      ? changes.map((c) => `<tr><th scope="row">${esc(c.label)}</th><td class="num">${c.from}</td><td class="num">${c.to}</td><td class="num">${c.pct == null ? 'new' : signed(c.pct)}</td></tr>`).join('')
-      : '<tr><td colspan="4" class="muted">No weight needs to change: the data agrees with the current rules.</td></tr>';
+      ? changes.map((c) => `<tr><th scope="row">${esc(changeLabel(c, base))}</th><td class="num">${c.from}</td><td class="num">${c.to}</td><td class="num">${c.pct == null ? t('cal.new') : signed(c.pct)}</td></tr>`).join('')
+      : `<tr><td colspan="4" class="muted">${t('cal.noChange')}</td></tr>`;
     el.result.innerHTML = `
       <div class="proposal">
-        <h3>Suggested ${esc(rules.version)}, based on ${esc(base.version)}</h3>
-        <p class="muted">Fitted on ${trainedOn.length} completed entries with confirmed scope (${esc(trainedOn.slice(0, 3).join(', '))}${trainedOn.length > 3 ? ', …' : ''}). Held-out records were not used.</p>
+        <h3>${esc(t('cal.suggested', { v: rules.version, base: base.version }))}</h3>
+        <p class="muted">${esc(t('cal.fitted', { n: trainedOn.length, list: trainedOn.slice(0, 3).join(', ') + (trainedOn.length > 3 ? ', …' : '') }))}</p>
         <div class="table-scroll">
           <table class="cal-table">
-            <caption>Weight changes</caption>
-            <thead><tr><th scope="col">Rule</th><th scope="col" class="num">${esc(base.version)}</th><th scope="col" class="num">Suggested</th><th scope="col" class="num">Change</th></tr></thead>
+            <caption>${t('cal.changes')}</caption>
+            <thead><tr><th scope="col">${t('cal.colRule')}</th><th scope="col" class="num">${esc(base.version)}</th><th scope="col" class="num">${t('cal.colSuggested')}</th><th scope="col" class="num">${t('cal.colChange')}</th></tr></thead>
             <tbody>${changeRows}</tbody>
           </table>
         </div>
         ${holdout.length ? `
         <table class="cal-table">
-          <caption>Check on ${holdout.length} held-out records · simulated data</caption>
-          <thead><tr><th scope="col">Mean abs. error</th><th scope="col" class="num">${esc(base.version)}</th><th scope="col" class="num">Suggested</th></tr></thead>
+          <caption>${t('cal.check', { n: holdout.length })}</caption>
+          <thead><tr><th scope="col">${t('cal.colMae')}</th><th scope="col" class="num">${esc(base.version)}</th><th scope="col" class="num">${t('cal.colSuggested')}</th></tr></thead>
           <tbody>
-            <tr><th scope="row">At intake</th><td class="num">${pct(before.meanAbsPct)}</td><td class="num">${pct(after.meanAbsPct)}</td></tr>
-            <tr><th scope="row">With confirmed scope</th><td class="num">${pct(beforeC.meanAbsPct)}</td><td class="num">${pct(afterC.meanAbsPct)}</td></tr>
+            <tr><th scope="row">${t('cal.atIntake')}</th><td class="num">${pct(before.meanAbsPct)}</td><td class="num">${pct(after.meanAbsPct)}</td></tr>
+            <tr><th scope="row">${t('cal.withConfirmed')}</th><td class="num">${pct(beforeC.meanAbsPct)}</td><td class="num">${pct(afterC.meanAbsPct)}</td></tr>
           </tbody>
         </table>` : ''}
         <p class="${better ? 'all-known' : 'notice'}">${better
-          ? 'The suggestion is more accurate on records it never saw. Approve it to use it for new estimates.'
-          : holdout.length ? 'The suggestion is not more accurate on the held-out records. Keep the current rules unless you have a reason to change.' : 'There are no held-out records to check the suggestion against.'}</p>
+          ? t('cal.better')
+          : holdout.length ? t('cal.notBetter') : t('cal.noCheck')}</p>
         <div class="proposal-actions">
-          <button type="button" class="btn btn-primary" id="cal-approve">Approve as ${esc(rules.version)} and use it</button>
-          <button type="button" class="btn btn-ghost" id="cal-discard">Discard</button>
+          <button type="button" class="btn btn-primary" id="cal-approve">${esc(t('cal.approve', { v: rules.version }))}</button>
+          <button type="button" class="btn btn-ghost" id="cal-discard">${t('cal.discard')}</button>
         </div>
       </div>`;
     document.getElementById('cal-approve').addEventListener('click', () => {
       const approved = { ...rules, status: 'approved', created: new Date().toISOString().slice(0, 10) };
       proposal = null;
       onApprove(approved);
-      el.result.innerHTML = `<p class="all-known">Approved ${esc(approved.version)}. New estimates now use it; past estimates keep the version they were made with.</p>`;
+      approvedVersion = approved.version;
+      approvedMsg = `<p class="all-known">${esc(t('cal.approved', { v: approved.version }))}</p>`;
+      el.result.innerHTML = approvedMsg;
     });
     document.getElementById('cal-discard').addEventListener('click', () => { proposal = null; renderProposal(); });
   }
 
   el.btn.addEventListener('click', () => {
+    approvedMsg = '';
+    approvedVersion = null;
     const base = getActive();
     const { train } = splitForCalibration(getEntries());
     try {
@@ -140,7 +152,7 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
 
   el.versions.addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-delete]');
-    if (btn && window.confirm(`Delete rules ${btn.dataset.delete} from this browser? Estimates already made with it keep their numbers.`)) {
+    if (btn && window.confirm(t('cal.confirmDelete', { v: btn.dataset.delete }))) {
       onDelete(btn.dataset.delete);
     }
   });
@@ -150,5 +162,12 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
     renderGap();
   }
   refresh();
-  return { refresh };
+  return {
+    refresh,
+    rerender() {
+      if (approvedVersion) approvedMsg = `<p class="all-known">${esc(t('cal.approved', { v: approvedVersion }))}</p>`;
+      refresh();
+      renderProposal();
+    },
+  };
 }

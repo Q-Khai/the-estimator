@@ -4,6 +4,7 @@
 import {
   entriesFromSamples, makeEntry, withActual, variance, summarize, toCsv, fromCsv, mergeEntries,
 } from './log.js';
+import { t, factorLabel } from './i18n.js';
 
 const STORAGE_KEY = 'estimator.log.v1';
 const SAMPLES_URL = 'data/samples.json';
@@ -26,7 +27,10 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
     resetBtn: document.getElementById('reset-log-btn'),
   };
   const factorIds = rules.factors.map((f) => f.id);
-  const labelOf = Object.fromEntries(rules.factors.map((f) => [f.id, f.label]));
+  const labelOf = (id) => {
+    const f = rules.factors.find((x) => x.id === id);
+    return f ? factorLabel(f) : id;
+  };
 
   let sampleEntries = [];
   try {
@@ -34,7 +38,7 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     sampleEntries = entriesFromSamples((await res.json()).records);
   } catch (err) {
-    setStatus(`Could not load the sample data (${err.message}). The log starts empty.`, true);
+    setStatus(t('log.samplesFailed', { msg: err.message }), true);
   }
 
   let storageOk = true;
@@ -57,7 +61,7 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
       localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
     } catch {
       storageOk = false;
-      setStatus('This browser is not keeping the log (storage is blocked or full). Export to CSV to keep your work.', true);
+      setStatus(t('log.storageFull'), true);
     }
   }
 
@@ -77,53 +81,52 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
   function renderSummary() {
     const s = summarize(entries);
     if (s.count === 0) {
-      el.summary.innerHTML = `<p class="log-note">No completed estimates yet. Enter actual hours to start measuring accuracy.</p>`;
+      el.summary.innerHTML = `<p class="log-note">${t('log.noneDone')}</p>`;
       return;
     }
-    const tendency = Math.abs(s.meanSignedPct) < 0.03 ? 'No clear lean'
-      : s.meanSignedPct < 0 ? `Under by ${Math.abs(s.meanSignedPct * 100).toFixed(0)}% on average`
-        : `Over by ${(s.meanSignedPct * 100).toFixed(0)}% on average`;
+    const tendency = Math.abs(s.meanSignedPct) < 0.03 ? t('log.noLean')
+      : t(s.meanSignedPct < 0 ? 'log.under' : 'log.over', { p: Math.abs(s.meanSignedPct * 100).toFixed(0) });
     const hasSamples = entries.some((e) => e.source === 'sample' && e.actual_hours != null);
     el.summary.innerHTML = `
-      <div class="stat"><div class="stat-value">${s.count}<span class="muted"> / ${s.total}</span></div><div class="stat-label">entries with actual hours</div></div>
-      <div class="stat"><div class="stat-value">${(s.meanAbsPct * 100).toFixed(1)}%</div><div class="stat-label">mean absolute error</div></div>
-      <div class="stat"><div class="stat-value">${Math.round(s.within20 * 100)}%</div><div class="stat-label">within ±20% of actual</div></div>
-      <div class="stat"><div class="stat-value stat-text">${esc(tendency)}</div><div class="stat-label">direction of error</div></div>
-      ${hasSamples ? '<p class="log-note">Figures include simulated sample records. They show how the measurement works; they are not real results.</p>' : ''}`;
+      <div class="stat"><div class="stat-value">${s.count}<span class="muted"> / ${s.total}</span></div><div class="stat-label">${t('log.statCount')}</div></div>
+      <div class="stat"><div class="stat-value">${(s.meanAbsPct * 100).toFixed(1)}%</div><div class="stat-label">${t('log.statMae')}</div></div>
+      <div class="stat"><div class="stat-value">${Math.round(s.within20 * 100)}%</div><div class="stat-label">${t('log.statWithin')}</div></div>
+      <div class="stat"><div class="stat-value stat-text">${esc(tendency)}</div><div class="stat-label">${t('log.statDir')}</div></div>
+      ${hasSamples ? `<p class="log-note">${t('log.sampleNote')}</p>` : ''}`;
   }
 
   function errorCell(e) {
     const v = variance(e);
     if (!v) return '<td class="num muted">–</td>';
     const cls = Math.abs(v.pct) <= 0.2 ? 'err-ok' : v.pct < 0 ? 'err-under' : 'err-over';
-    const word = v.pct < 0 ? 'under' : v.pct > 0 ? 'over' : 'exact';
+    const word = t(v.pct < 0 ? 'log.wordUnder' : v.pct > 0 ? 'log.wordOver' : 'log.wordExact');
     return `<td class="num ${cls}" title="${Math.abs(v.hours)}h ${word}">${pct(v.pct)}</td>`;
   }
 
   function renderTable() {
     const rows = visible();
     if (rows.length === 0) {
-      el.body.innerHTML = `<tr><td colspan="9" class="muted">Nothing to show for this filter.</td></tr>`;
+      el.body.innerHTML = `<tr><td colspan="9" class="muted">${t('log.empty')}</td></tr>`;
       return;
     }
     el.body.innerHTML = rows.map((e) => {
       const actual = e.source === 'user'
-        ? `<label class="sr-only" for="act-${esc(e.id)}">Actual hours for ${esc(e.id)}</label>
-           <input type="number" id="act-${esc(e.id)}" data-actual="${esc(e.id)}" min="0.5" step="0.5" value="${e.actual_hours ?? ''}" placeholder="hours">`
+        ? `<label class="sr-only" for="act-${esc(e.id)}">${esc(t('log.actualFor', { id: e.id }))}</label>
+           <input type="number" id="act-${esc(e.id)}" data-actual="${esc(e.id)}" min="0.5" step="0.5" value="${e.actual_hours ?? ''}" placeholder="${t('log.hoursPh')}">`
         : (e.actual_hours ?? '–');
       const missing = e.missing_at_intake.length
-        ? `<span class="missing" title="${esc(e.missing_at_intake.map((id) => labelOf[id] || id).join(', '))}">${e.missing_at_intake.length} item${e.missing_at_intake.length > 1 ? 's' : ''}</span>`
-        : '<span class="muted">none</span>';
+        ? `<span class="missing" title="${esc(e.missing_at_intake.map(labelOf).join(', '))}">${t('log.items', { n: e.missing_at_intake.length })}</span>`
+        : `<span class="muted">${t('log.none')}</span>`;
       return `<tr class="${e.id === highlightId ? 'is-new' : ''}">
         <td>${esc(e.id)}</td>
-        <td class="name">${esc(e.name)}<span class="src">${e.source === 'sample' ? `Simulated sample${e.split ? ` · ${e.split}` : ''}` : 'Saved in this browser'}</span></td>
+        <td class="name">${esc(e.name)}<span class="src">${e.source === 'sample' ? `${t('log.srcSample')}${e.split ? ` · ${e.split}` : ''}` : t('log.srcUser')}</span></td>
         <td>${esc(e.created || '–')}</td>
         <td>${esc(e.rules_version)}</td>
         <td class="num">${e.estimate_hours}h</td>
         <td class="num">${actual}</td>
         ${errorCell(e)}
         <td>${missing}</td>
-        <td><button type="button" class="btn btn-ghost btn-small" data-open="${esc(e.id)}">Open</button></td>
+        <td><button type="button" class="btn btn-ghost btn-small" data-open="${esc(e.id)}">${t('log.openBtn')}</button></td>
       </tr>`;
     }).join('');
   }
@@ -138,7 +141,7 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
   el.save.addEventListener('click', () => {
     const { name, requestText, inputs, result } = getCurrent();
     if (!result || !result.ok) {
-      el.saveStatus.textContent = 'Fix the highlighted factors first.';
+      el.saveStatus.textContent = t('log.fixFirst');
       return;
     }
     const entry = makeEntry({ entries, name, requestText, inputs, result, today: today() });
@@ -147,7 +150,7 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
     persist();
     el.filter.value = 'all';
     render();
-    el.saveStatus.innerHTML = `Saved as ${esc(entry.id)} (${entry.estimate_hours}h). <a href="#log">View in log</a>`;
+    el.saveStatus.innerHTML = t('log.saved', { id: esc(entry.id), h: entry.estimate_hours });
   });
 
   // Actual hours for user entries.
@@ -173,7 +176,7 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
     const entry = entries.find((e) => e.id === btn.dataset.open);
     if (entry) {
       loadIntoForm(entry);
-      el.saveStatus.textContent = `Loaded ${entry.id}. Saving creates a new entry.`;
+      el.saveStatus.textContent = t('log.loaded', { id: entry.id });
     }
   });
 
@@ -189,7 +192,7 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setStatus(`Exported ${entries.length} entries.`);
+    setStatus(t('log.exported', { n: entries.length }));
   });
 
   el.importInput.addEventListener('change', async () => {
@@ -203,26 +206,32 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
       persist();
       render();
       const replaced = incoming.filter((e) => before.has(e.id)).length;
-      setStatus(`Imported ${incoming.length} entries from ${file.name} (${incoming.length - replaced} new, ${replaced} replaced).`);
+      setStatus(t('log.imported', { n: incoming.length, file: file.name, fresh: incoming.length - replaced, replaced }));
     } catch (err) {
-      setStatus(`Import failed: ${err.message} Nothing was changed.`, true);
+      setStatus(t('log.importFailed', { msg: err.message }), true);
     }
   });
 
   el.resetBtn.addEventListener('click', () => {
     const own = entries.filter((e) => e.source !== 'sample').length;
-    const msg = own
-      ? `Reset the log? This removes ${own} estimate${own > 1 ? 's' : ''} saved in this browser. Export to CSV first if you want to keep them.`
-      : 'Reset the log to the 30 simulated sample records?';
+    const msg = own ? t('log.confirmResetOwn', { n: own }) : t('log.confirmReset');
     if (!window.confirm(msg)) return;
     entries = [...sampleEntries];
     highlightId = null;
     persist();
     render();
-    setStatus('Log reset to the simulated sample data.');
+    setStatus(t('log.resetDone'));
   });
 
-  if (!storageOk) setStatus('This browser is not keeping the log between visits (storage is blocked). Export to CSV to keep your work.', true);
+  if (!storageOk) setStatus(t('log.storageBlocked'), true);
   render();
-  return { getEntries: () => entries };
+  return {
+    getEntries: () => entries,
+    // language changed: redraw text, clear old status lines
+    refresh() {
+      setStatus('');
+      renderSummary();
+      renderTable();
+    },
+  };
 }

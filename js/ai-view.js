@@ -1,14 +1,18 @@
 // UI for the AI reading step: load a sample request, read it with Claude (visitor's own key)
 // or show the reading pre-generated during development, review it, then apply it to the form.
 import { checkReading, readWithClaude, MODEL } from './ai-reader.js';
+import { t, factorLabel, optionLabel } from './i18n.js';
 
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function showValue(factor, value) {
-  if (value === null) return '<span class="muted">Not stated</span>';
-  if (factor.kind === 'flat_if_true') return value ? 'Yes' : 'No';
-  if (factor.kind === 'multiplier_choice') return escapeHtml(factor.options.find((o) => o.value === value)?.label ?? value);
+  if (value === null) return `<span class="muted">${t('ai.notStated')}</span>`;
+  if (factor.kind === 'flat_if_true') return t(value ? 'yes' : 'no');
+  if (factor.kind === 'multiplier_choice') {
+    const o = factor.options.find((x) => x.value === value);
+    return escapeHtml(o ? optionLabel(factor, o) : value);
+  }
   return escapeHtml(value);
 }
 
@@ -19,24 +23,41 @@ export async function initAiReader({ getRules, applyInputs }) {
   const out = $('ai-result');
   const status = $('ai-status');
   let samples = [];
+  let messy = [];
   let pregenerated = { readings: {} };
-  let current = null; // { checked, source }
+  let current = null; // { checked, source: { key, vars } }
+  let statusMsg = null; // { key, vars } or { text } for errors from the API
+  const setStatus = (msg) => {
+    statusMsg = msg;
+    status.textContent = !msg ? '' : msg.text ?? t(msg.key, msg.vars);
+  };
 
   try {
-    const [s, r] = await Promise.all([
+    const [s, r, m] = await Promise.all([
       fetch('data/samples.json').then((x) => x.json()),
       fetch('data/readings.json').then((x) => x.json()),
+      fetch('data/messy.json').then((x) => x.json()),
     ]);
-    samples = s.records;
+    messy = m.records;
+    samples = [...s.records, ...messy];
     pregenerated = r;
   } catch {
-    status.textContent = 'Sample requests could not be loaded. You can still paste a request.';
+    setStatus({ key: 'ai.loadFailed' });
   }
 
   const select = $('sample-select');
-  select.innerHTML =
-    '<option value="">Choose a simulated request...</option>' +
-    samples.map((r) => `<option value="${r.id}">${r.id} ${escapeHtml(r.codename)}</option>`).join('');
+  const fillSelect = () => {
+    const chosen = select.value;
+    select.innerHTML =
+    `<option value="">${escapeHtml(t('req.samplePh'))}</option>` +
+    `<optgroup label="${escapeHtml(t('req.groupSamples'))}">` +
+    samples.filter((r) => !r.challenge).map((r) => `<option value="${r.id}">${r.id} ${escapeHtml(r.codename)}</option>`).join('') +
+    `</optgroup><optgroup label="${escapeHtml(t('req.groupMessy'))}">` +
+    messy.map((r) => `<option value="${r.id}">${r.id} ${escapeHtml(r.codename)}: ${escapeHtml(r.challenge.split(':')[0])}</option>`).join('') +
+    '</optgroup>';
+    select.value = chosen;
+  };
+  fillSelect();
 
   const matchingSample = () => samples.find((r) => r.request_text.trim() === textEl.value.trim());
 
@@ -56,45 +77,50 @@ export async function initAiReader({ getRules, applyInputs }) {
     const rows = rules.factors
       .map((f) => {
         const item = checked.factors[f.id];
-        const flag = item.value === null ? '' : item.verified ? '<span class="ok" title="Quote found in the request">&#10003;</span>' : '<span class="warn" title="Quote not found in the request">check</span>';
+        const flag = item.value === null ? '' : item.verified ? `<span class="ok" title="${escapeHtml(t('ai.quoteFound'))}">&#10003;</span>` : `<span class="warn" title="${escapeHtml(t('ai.quoteMissing'))}">${t('ai.check')}</span>`;
         return `<tr class="${item.value === null ? 'missing' : ''}">
-          <th scope="row">${escapeHtml(f.label)}</th>
+          <th scope="row">${escapeHtml(factorLabel(f))}</th>
           <td>${showValue(f, item.value)}</td>
           <td class="evidence">${item.evidence ? `&ldquo;${escapeHtml(item.evidence)}&rdquo; ${flag}` : ''}</td></tr>`;
       })
       .join('');
-    const problems = checked.problems.length
-      ? `<ul class="ai-problems">${checked.problems.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`
+    const issueText = (i) => {
+      const f = rules.factors.find((x) => x.id === i.id);
+      return t(i.code === 'invalid' ? 'ai.issueInvalid' : 'ai.issueUnverified', { label: f ? factorLabel(f) : i.id, value: i.value });
+    };
+    const problems = checked.issues.length
+      ? `<ul class="ai-problems">${checked.issues.map((i) => `<li>${escapeHtml(issueText(i))}</li>`).join('')}</ul>`
       : '';
     const questions = checked.questions.length
-      ? `<details class="ai-questions"><summary>Questions the reader drafted (${checked.questions.length})</summary><ol>${checked.questions
+      ? `<details class="ai-questions"><summary>${t('ai.questions', { n: checked.questions.length })}</summary><ol>${checked.questions
           .map((q) => `<li>${escapeHtml(q.question)}</li>`)
           .join('')}</ol></details>`
       : '';
     out.innerHTML = `
-      <p class="ai-source">${escapeHtml(source)}</p>
+      <p class="ai-source">${escapeHtml(t(source.key, source.vars))}</p>
       <p class="ai-summary">${escapeHtml(checked.summary)}</p>
-      <p class="muted">${rules.factors.length - checked.missing.length} of ${rules.factors.length} factors stated; ${checked.missing.length} not stated. Review each value against its quote before applying.</p>
+      <p class="muted">${t('ai.counts', { stated: rules.factors.length - checked.missing.length, total: rules.factors.length, missing: checked.missing.length })}</p>
+      ${t('ai.contentNote') ? `<p class="muted content-note">${t('ai.contentNote')}</p>` : ''}
       ${problems}
       <div class="table-scroll"><table class="ai-table">
-        <thead><tr><th scope="col">Factor</th><th scope="col">Reading</th><th scope="col">Evidence from the request</th></tr></thead>
+        <thead><tr><th scope="col">${t('ai.colFactor')}</th><th scope="col">${t('ai.colReading')}</th><th scope="col">${t('ai.colEvidence')}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       ${questions}
       <div class="ai-actions">
-        <button type="button" class="btn btn-primary btn-small" id="ai-apply">Apply to form</button>
-        <span class="muted">You can still edit any factor afterwards. Factors not stated are left as Unknown.</span>
+        <button type="button" class="btn btn-primary btn-small" id="ai-apply">${t('ai.apply')}</button>
+        <span class="muted">${t('ai.applyNote')}</span>
       </div>`;
   }
 
   function show(reading, source) {
     const checked = checkReading(reading, getRules(), textEl.value);
     if (!checked.ok) {
-      status.textContent = checked.problems.join(' ');
+      setStatus({ text: checked.problems.join(' ') });
       current = null;
     } else {
       current = { checked, source };
-      status.textContent = '';
+      setStatus(null);
     }
     render();
   }
@@ -107,7 +133,7 @@ export async function initAiReader({ getRules, applyInputs }) {
     textEl.dispatchEvent(new Event('input'));
     current = null;
     render();
-    status.textContent = 'Sample loaded. Read it with Claude, or show the pre-generated reading.';
+    setStatus(rec.challenge ? { key: 'ai.messyLoaded', vars: { challenge: rec.challenge } } : { key: 'ai.sampleLoaded' });
   });
 
   textEl.addEventListener('input', () => {
@@ -123,19 +149,19 @@ export async function initAiReader({ getRules, applyInputs }) {
     if (!rec) return;
     show(
       pregenerated.readings[rec.id],
-      'Pre-generated by Claude during development, using the same instructions as the live reader. Not a live API call.'
+      { key: 'ai.srcPregen' }
     );
   });
 
   $('ai-read').addEventListener('click', async () => {
     const btn = $('ai-read');
     btn.disabled = true;
-    status.textContent = 'Reading with Claude... this can take up to a minute.';
+    setStatus({ key: 'ai.reading' });
     try {
       const { reading, model } = await readWithClaude({ apiKey: $('ai-key').value.trim(), requestText: textEl.value, rules: getRules() });
-      show(reading, `Live reading by ${model || MODEL}, using your API key.`);
+      show(reading, { key: 'ai.srcLive', vars: { model: model || MODEL } });
     } catch (err) {
-      status.textContent = err.message;
+      setStatus({ text: err.message });
     } finally {
       syncButtons();
     }
@@ -144,11 +170,17 @@ export async function initAiReader({ getRules, applyInputs }) {
   out.addEventListener('click', (e) => {
     if (e.target.id !== 'ai-apply' || !current) return;
     applyInputs(current.checked.inputs);
-    status.textContent = 'Applied. Check the factors below, then the estimate.';
+    setStatus({ key: 'ai.applied' });
   });
 
   syncButtons();
   return {
+    // language changed: redraw labels and the current reading
+    rerender() {
+      fillSelect();
+      setStatus(statusMsg);
+      render();
+    },
     // rules version changed: re-check the reading against the new rules
     refresh() {
       if (current) show({ summary: current.checked.summary, factors: current.checked.factors, questions: current.checked.questions }, current.source);

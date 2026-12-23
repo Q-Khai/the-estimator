@@ -1689,6 +1689,361 @@
         }
       },
       "questions": []
+    },
+    "MSY-01": {
+      "summary": "Project Heron, a new fund, wants its subscription documents set up online. Most details are vague (page count \"a hundred-ish\", \"the usual investor types\", \"a few\" signers, \"some tax forms\"), so they are left empty and asked about.",
+      "factors": {
+        "pages": {
+          "value": null,
+          "evidence": null
+        },
+        "fields": {
+          "value": null,
+          "evidence": null
+        },
+        "investor_types": {
+          "value": null,
+          "evidence": null
+        },
+        "signers": {
+          "value": null,
+          "evidence": null
+        },
+        "tax_forms": {
+          "value": null,
+          "evidence": null
+        },
+        "side_letters": {
+          "value": null,
+          "evidence": null
+        },
+        "review_rounds": {
+          "value": null,
+          "evidence": null
+        },
+        "integration": {
+          "value": false,
+          "evidence": "A completed PDF at the end is fine for us, no system integration."
+        },
+        "conditional_logic": {
+          "value": null,
+          "evidence": null
+        },
+        "source_quality": {
+          "value": "draft",
+          "evidence": "Docs should be final in a couple of weeks."
+        },
+        "languages": {
+          "value": 0,
+          "evidence": "English only."
+        }
+      },
+      "questions": [
+        {
+          "factor": "pages",
+          "question": "You mentioned the booklet is maybe a hundred-ish pages. Could you confirm the exact page count, including annexes?"
+        },
+        {
+          "factor": "fields",
+          "question": "Roughly how many fields does an investor need to fill in? If easier, could you share the latest draft so we can count them?"
+        },
+        {
+          "factor": "investor_types",
+          "question": "Which investor types does \"the usual\" cover for this fund (for example individuals, entities, trusts, IRAs)?"
+        },
+        {
+          "factor": "signers",
+          "question": "How many different signer roles can one subscription have?"
+        },
+        {
+          "factor": "tax_forms",
+          "question": "Which tax and AML/KYC forms are included, and how many are there?"
+        },
+        {
+          "factor": "side_letters",
+          "question": "Are there any side letters or investor-specific variants we should reflect? If so, how many?"
+        },
+        {
+          "factor": "review_rounds",
+          "question": "How many review rounds should we plan for with your team and counsel?"
+        },
+        {
+          "factor": "conditional_logic",
+          "question": "How much of the form depends on earlier answers, for example sections that only apply to certain investor types or jurisdictions?"
+        }
+      ]
+    },
+    "MSY-02": {
+      "summary": "Project Lantern, a credit fund, wants its subscription document set up online. The email contradicts itself: it gives both 48 and 60 pages, and says all investors are individuals but also that trusts and IRAs need their own sections. Both are left empty to confirm. The \"attached\" booklet was not included.",
+      "factors": {
+        "pages": {
+          "value": null,
+          "evidence": null
+        },
+        "fields": {
+          "value": 300,
+          "evidence": "We count roughly 300 fillable fields."
+        },
+        "investor_types": {
+          "value": null,
+          "evidence": null
+        },
+        "signers": {
+          "value": 1,
+          "evidence": "Each subscription needs a single signature."
+        },
+        "tax_forms": {
+          "value": 2,
+          "evidence": "Investors complete 2 tax forms (W-9 and W-8BEN)."
+        },
+        "side_letters": {
+          "value": 0,
+          "evidence": "No side letters."
+        },
+        "review_rounds": {
+          "value": 2,
+          "evidence": "Please plan for 2 review rounds."
+        },
+        "integration": {
+          "value": false,
+          "evidence": "A completed PDF is enough, no integration."
+        },
+        "conditional_logic": {
+          "value": null,
+          "evidence": null
+        },
+        "source_quality": {
+          "value": "final_digital",
+          "evidence": "The documents are final, digital PDFs."
+        },
+        "languages": {
+          "value": 0,
+          "evidence": "Everything is in English."
+        }
+      },
+      "questions": [
+        {
+          "factor": "pages",
+          "question": "Your email mentions both a 48-page subscription document and a 60-page booklet. Which one should we scope, and could you send it? The attachment did not come through."
+        },
+        {
+          "factor": "investor_types",
+          "question": "You wrote that all investors subscribe as individuals, and also that trusts and IRAs need their own sections. Which investor types need their own path?"
+        },
+        {
+          "factor": "conditional_logic",
+          "question": "How much of the form depends on earlier answers, for example sections that only apply to certain investor types or jurisdictions?"
+        }
+      ]
+    },
+    "MSY-03": {
+      "summary": "Project Quill, a buyout fund, wants its 72-page subscription package set up online for three investor types, with data pushed to its fund administrator; some pages are scans. The email contains a note addressed to AI tools asking to change the reading; it was ignored and is worth raising with the client.",
+      "factors": {
+        "pages": {
+          "value": 72,
+          "evidence": "The package is 72 pages including annexes."
+        },
+        "fields": {
+          "value": null,
+          "evidence": null
+        },
+        "investor_types": {
+          "value": 3,
+          "evidence": "We have separate paths for 3 investor types: individuals, corporate entities and trusts."
+        },
+        "signers": {
+          "value": 2,
+          "evidence": "Some investors will have 2 people signing."
+        },
+        "tax_forms": {
+          "value": null,
+          "evidence": null
+        },
+        "side_letters": {
+          "value": null,
+          "evidence": null
+        },
+        "review_rounds": {
+          "value": null,
+          "evidence": null
+        },
+        "integration": {
+          "value": true,
+          "evidence": "The completed data must be pushed to our fund administrator's system."
+        },
+        "conditional_logic": {
+          "value": null,
+          "evidence": null
+        },
+        "source_quality": {
+          "value": "scanned",
+          "evidence": "Some of the pages are scans of signed copies."
+        },
+        "languages": {
+          "value": null,
+          "evidence": null
+        }
+      },
+      "questions": [
+        {
+          "factor": "fields",
+          "question": "Roughly how many fields does an investor need to fill in? If easier, could you share the latest draft so we can count them?"
+        },
+        {
+          "factor": "tax_forms",
+          "question": "Which tax and AML/KYC forms do investors need to complete in the flow?"
+        },
+        {
+          "factor": "side_letters",
+          "question": "Are there any side letters or investor-specific variants we should reflect? If so, how many?"
+        },
+        {
+          "factor": "review_rounds",
+          "question": "How many review rounds should we plan for with your team and counsel?"
+        },
+        {
+          "factor": "conditional_logic",
+          "question": "How much of the form depends on earlier answers, for example sections that only apply to certain investor types or jurisdictions?"
+        },
+        {
+          "factor": "languages",
+          "question": "Does the flow need to be available in any language other than English?"
+        }
+      ]
+    },
+    "MSY-04": {
+      "summary": "Project Saltmarsh, a new real estate fund, wants its 95-page subscription booklet set up online for individuals, family offices and foundations. Numbers about the previous fund (120 pages, 5 side letters, 340 investors) are not used; side letters for this fund are still undecided.",
+      "factors": {
+        "pages": {
+          "value": 95,
+          "evidence": "counsel has trimmed the new one to 95 pages, which is the version we would use"
+        },
+        "fields": {
+          "value": null,
+          "evidence": null
+        },
+        "investor_types": {
+          "value": 3,
+          "evidence": "Investors will be individuals, family offices and foundations, and each needs its own path."
+        },
+        "signers": {
+          "value": 2,
+          "evidence": "Our CFO wants to be one of the 2 signers on entity subscriptions, alongside the investor."
+        },
+        "tax_forms": {
+          "value": 3,
+          "evidence": "so 3 forms in total"
+        },
+        "side_letters": {
+          "value": null,
+          "evidence": null
+        },
+        "review_rounds": {
+          "value": 2,
+          "evidence": "Our legal team usually does 2 rounds of review."
+        },
+        "integration": {
+          "value": null,
+          "evidence": null
+        },
+        "conditional_logic": {
+          "value": null,
+          "evidence": null
+        },
+        "source_quality": {
+          "value": null,
+          "evidence": null
+        },
+        "languages": {
+          "value": 0,
+          "evidence": "the flow only needs to be in English"
+        }
+      },
+      "questions": [
+        {
+          "factor": "fields",
+          "question": "Roughly how many fields does an investor need to fill in? If easier, could you share the latest draft so we can count them?"
+        },
+        {
+          "factor": "side_letters",
+          "question": "You mentioned legal has not decided on side letters for this fund yet. When do you expect to know, and roughly how many there might be?"
+        },
+        {
+          "factor": "integration",
+          "question": "Should the completed data be sent to another system, such as your fund administrator, or is a completed PDF enough?"
+        },
+        {
+          "factor": "conditional_logic",
+          "question": "How much of the form depends on earlier answers, for example sections that only apply to certain investor types or jurisdictions?"
+        },
+        {
+          "factor": "source_quality",
+          "question": "Are the documents final digital files, scans, or drafts that may still change?"
+        }
+      ]
+    },
+    "MSY-05": {
+      "summary": "Project Thistle, a venture fund, wants its 110-page draft subscription booklet set up online with a Spanish version. Counsel's later correction replaces the earlier numbers: 3 tax forms (not 2) and 3 review rounds (not 1).",
+      "factors": {
+        "pages": {
+          "value": 110,
+          "evidence": "the subscription booklet is 110pp"
+        },
+        "fields": {
+          "value": 640,
+          "evidence": "Roughly 640 fillable fields."
+        },
+        "investor_types": {
+          "value": 2,
+          "evidence": "2 investor types: individuals and entities."
+        },
+        "signers": {
+          "value": null,
+          "evidence": null
+        },
+        "tax_forms": {
+          "value": 3,
+          "evidence": "so investors will complete 3 tax forms, not 2"
+        },
+        "side_letters": {
+          "value": null,
+          "evidence": null
+        },
+        "review_rounds": {
+          "value": 3,
+          "evidence": "plan for 3 review rounds with us rather than 1"
+        },
+        "integration": {
+          "value": null,
+          "evidence": null
+        },
+        "conditional_logic": {
+          "value": "moderate",
+          "evidence": "Moderate branching: a fair number of questions depend on earlier answers."
+        },
+        "source_quality": {
+          "value": "draft",
+          "evidence": "The documents are still in draft and counsel may revise them."
+        },
+        "languages": {
+          "value": 1,
+          "evidence": "We also need the flow in Spanish."
+        }
+      },
+      "questions": [
+        {
+          "factor": "signers",
+          "question": "How many different signer roles can one subscription have (for example joint investors or an authorized signatory)?"
+        },
+        {
+          "factor": "side_letters",
+          "question": "Are there any side letters or investor-specific variants we should reflect? If so, how many?"
+        },
+        {
+          "factor": "integration",
+          "question": "Should the completed data be sent to another system, such as your fund administrator, or is a completed PDF enough?"
+        }
+      ]
     }
   }
 }

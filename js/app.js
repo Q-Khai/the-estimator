@@ -3,6 +3,7 @@ import { initLog } from './log-view.js';
 import { initCalibration } from './calibrate-view.js';
 import { questionsFor, questionsEmail } from './questions.js';
 import { initAiReader } from './ai-view.js';
+import { t, applyStatic, setLang, onLangChange, factorLabel, factorHelp, optionLabel, unitName, baseLabel } from './i18n.js';
 
 const RULES_INDEX_URL = 'rules/index.json';
 const CUSTOM_RULES_KEY = 'estimator.rules.custom.v1';
@@ -20,6 +21,7 @@ let aiReader = null;
 let lastQuestions = [];
 let lastInputs = null;
 let lastResult = null;
+let log = null;
 
 const fmtHours = (h) => `${Number(h.toFixed(2))}h`;
 const escapeHtml = (s) =>
@@ -33,12 +35,12 @@ function controlFor(factor) {
       return `<input type="number" id="${id}" name="${factor.id}" min="${factor.min}" max="${factor.max}" step="1" inputmode="numeric" value="${factor.default}">`;
     case 'flat_if_true':
       return `<select id="${id}" name="${factor.id}">
-          <option value="false"${factor.default ? '' : ' selected'}>No</option>
-          <option value="true"${factor.default ? ' selected' : ''}>Yes</option>
+          <option value="false"${factor.default ? '' : ' selected'}>${t('no')}</option>
+          <option value="true"${factor.default ? ' selected' : ''}>${t('yes')}</option>
         </select>`;
     case 'multiplier_choice':
       return `<select id="${id}" name="${factor.id}">${factor.options
-        .map((o) => `<option value="${o.value}"${o.value === factor.default ? ' selected' : ''}>${escapeHtml(o.label)}</option>`)
+        .map((o) => `<option value="${o.value}"${o.value === factor.default ? ' selected' : ''}>${escapeHtml(optionLabel(factor, o))}</option>`)
         .join('')}</select>`;
     default:
       return '';
@@ -51,13 +53,13 @@ function renderForm() {
       (f) => `
       <div class="field" data-id="${f.id}">
         <div class="field-top">
-          <label for="f-${f.id}">${escapeHtml(f.label)}</label>
+          <label for="f-${f.id}">${escapeHtml(factorLabel(f))}</label>
           <label class="unknown-toggle">
-            <input type="checkbox" data-unknown="${f.id}" checked> Unknown
+            <input type="checkbox" data-unknown="${f.id}" checked> ${t('f.unknown')}
           </label>
         </div>
         ${controlFor(f)}
-        <p class="help">${escapeHtml(f.help)}</p>
+        <p class="help">${escapeHtml(factorHelp(f))}</p>
         <p class="error" id="err-${f.id}" role="alert"></p>
       </div>`
     )
@@ -94,6 +96,75 @@ function readInputs() {
   return inputs;
 }
 
+const factorOf = (id) => rules.factors.find((f) => f.id === id);
+
+function errorText(e) {
+  const f = factorOf(e.id);
+  if (!e.code || !f) return e.message;
+  return t(`err.${e.code}`, { label: factorLabel(f), min: f.min, max: f.max, value: e.value });
+}
+
+// Value as shown to the reader: Yes/No and option labels in the interface language.
+function shownValue(f, value) {
+  if (!f) return String(value);
+  if (f.kind === 'flat_if_true') return t(value ? 'yes' : 'no');
+  if (f.kind === 'multiplier_choice') {
+    const o = f.options.find((x) => x.value === value);
+    return o ? optionLabel(f, o) : String(value);
+  }
+  return String(value);
+}
+
+function lineLabel(line) {
+  if (line.id === 'base') return baseLabel(rules);
+  const f = factorOf(line.id);
+  return f ? factorLabel(f) : line.label;
+}
+
+// The engine writes details in English; rebuild them from the inputs so they follow the interface language.
+function lineDetail(line) {
+  if (line.id === 'base') return t('est.fixed');
+  const f = factorOf(line.id);
+  if (!f) return line.detail;
+  const raw = lastInputs?.[f.id];
+  const value = raw === null || raw === undefined ? f.default : raw;
+  switch (f.kind) {
+    case 'per_unit':
+      return t('est.unitDetail', { n: value, unit: unitName(f), rate: `${f.hours_per_unit}h` }) + (f.free_units ? t('est.freeUnits', { n: f.free_units }) : '');
+    case 'multiplier_per_unit':
+      return t('est.unitDetail', { n: value, unit: unitName(f), rate: f.multiplier_per_unit });
+    case 'flat_if_true':
+      return value ? t('est.yesPlus', { h: f.hours }) : t('no');
+    case 'multiplier_choice':
+      return shownValue(f, value);
+    default:
+      return line.detail;
+  }
+}
+
+// Redraw everything that has text, keeping what the user has entered.
+function rerenderForLanguage() {
+  if (!rules) return;
+  const saved = rules.factors.map((f) => ({
+    id: f.id,
+    unknown: form.querySelector(`[data-unknown="${f.id}"]`).checked,
+    value: form.querySelector(`[name="${f.id}"]`).value,
+  }));
+  renderForm();
+  for (const s of saved) {
+    form.querySelector(`[data-unknown="${s.id}"]`).checked = s.unknown;
+    form.querySelector(`[name="${s.id}"]`).value = s.value;
+  }
+  syncDisabled();
+  renderRulesPicker();
+  renderEstimate();
+  document.getElementById('save-status').textContent = '';
+  log?.refresh();
+  calibration?.rerender();
+  aiReader?.rerender();
+}
+onLangChange(rerenderForLanguage);
+
 function renderEstimate() {
   const inputs = readInputs();
   const result = estimate(rules, inputs);
@@ -108,10 +179,10 @@ function renderEstimate() {
 
   if (!result.ok) {
     for (const e of result.errors) {
-      document.getElementById(`err-${e.id}`).textContent = e.message;
+      document.getElementById(`err-${e.id}`).textContent = errorText(e);
       form.querySelector(`[data-id="${e.id}"]`).classList.add('has-error');
     }
-    output.innerHTML = `<p class="notice">Fix the highlighted factor${result.errors.length > 1 ? 's' : ''} to see an estimate.</p>`;
+    output.innerHTML = `<p class="notice">${t('est.fix', { n: result.errors.length })}</p>`;
     return;
   }
 
@@ -119,14 +190,14 @@ function renderEstimate() {
   const lineRows = result.lines
     .map(
       (l) => `<tr class="${l.assumed ? 'assumed' : ''}">
-        <th scope="row">${escapeHtml(l.label)}${l.assumed ? ' <span class="tag">assumed</span>' : ''}<span class="detail">${escapeHtml(l.detail)}</span></th>
+        <th scope="row">${escapeHtml(lineLabel(l))}${l.assumed ? ` <span class="tag">${t('est.assumed')}</span>` : ''}<span class="detail">${escapeHtml(lineDetail(l))}</span></th>
         <td>${fmtHours(l.hours)}</td></tr>`
     )
     .join('');
   const multRows = result.multipliers
     .map(
       (m) => `<tr class="${m.assumed ? 'assumed' : ''}">
-        <th scope="row">${escapeHtml(m.label)}${m.assumed ? ' <span class="tag">assumed</span>' : ''}<span class="detail">${escapeHtml(m.detail)}</span></th>
+        <th scope="row">${escapeHtml(lineLabel(m))}${m.assumed ? ` <span class="tag">${t('est.assumed')}</span>` : ''}<span class="detail">${escapeHtml(lineDetail(m))}</span></th>
         <td>x${Number(m.factor.toFixed(3))}</td></tr>`
     )
     .join('');
@@ -134,31 +205,32 @@ function renderEstimate() {
   lastQuestions = questionsFor(result.assumptions);
   const assumptionList = assumedCount
     ? `<div class="assumptions">
-        <h3>Assumptions to confirm with the client (${assumedCount})</h3>
-        <ul>${result.assumptions.map((a) => `<li><strong>${escapeHtml(a.label)}:</strong> assumed ${escapeHtml(a.value)}</li>`).join('')}</ul>
+        <h3>${t('est.assumptions', { n: assumedCount })}</h3>
+        <ul>${result.assumptions.map((a) => `<li><strong>${escapeHtml(lineLabel(a))}:</strong> ${escapeHtml(t('est.assumedValue', { value: shownValue(factorOf(a.id), a.raw) }))}</li>`).join('')}</ul>
       </div>
       <div class="questions">
-        <h3>Questions to send the client</h3>
+        <h3>${t('est.questions')}</h3>
+        ${t('est.questionsNote') ? `<p class="muted content-note">${t('est.questionsNote')}</p>` : ''}
         <ol>${lastQuestions.map((q) => `<li>${escapeHtml(q.question)}</li>`).join('')}</ol>
-        <button type="button" class="btn btn-ghost btn-small" id="copy-questions">Copy as email</button>
+        <button type="button" class="btn btn-ghost btn-small" id="copy-questions">${t('est.copy')}</button>
         <span class="copy-status" id="copy-status" role="status"></span>
       </div>`
-    : `<p class="all-known">No assumptions: every factor came from the request.</p>`;
+    : `<p class="all-known">${t('est.allKnown')}</p>`;
 
   output.innerHTML = `
     <div class="total">
-      <span class="total-value">${result.total}</span><span class="total-unit">hours</span>
+      <span class="total-value">${result.total}</span><span class="total-unit">${t('est.hours')}</span>
     </div>
-    <p class="formula muted">${fmtHours(result.subtotal)} base work x ${Number(result.combinedMultiplier.toFixed(3))} complexity, rounded to ${rules.rounding_hours}h</p>
+    <p class="formula muted">${t('est.formula', { subtotal: fmtHours(result.subtotal), mult: Number(result.combinedMultiplier.toFixed(3)), round: rules.rounding_hours })}</p>
     <table class="breakdown">
-      <caption>Base work</caption>
+      <caption>${t('est.base')}</caption>
       <tbody>${lineRows}</tbody>
-      <tfoot><tr><th scope="row">Subtotal</th><td>${fmtHours(result.subtotal)}</td></tr></tfoot>
+      <tfoot><tr><th scope="row">${t('est.subtotal')}</th><td>${fmtHours(result.subtotal)}</td></tr></tfoot>
     </table>
     <table class="breakdown">
-      <caption>Complexity multipliers</caption>
+      <caption>${t('est.mults')}</caption>
       <tbody>${multRows}</tbody>
-      <tfoot><tr><th scope="row">Combined</th><td>x${Number(result.combinedMultiplier.toFixed(3))}</td></tr></tfoot>
+      <tfoot><tr><th scope="row">${t('est.combined')}</th><td>x${Number(result.combinedMultiplier.toFixed(3))}</td></tr></tfoot>
     </table>
     ${assumptionList}`;
 }
@@ -191,8 +263,8 @@ function allRules() {
 }
 
 function describeRules(r) {
-  if (r.source === 'browser') return `${r.version}, approved in this browser`;
-  return r.status === 'baseline' ? `${r.version}, baseline` : `${r.version}, calibrated`;
+  if (r.source === 'browser') return t('rules.browser', { v: r.version });
+  return t(r.status === 'baseline' ? 'rules.baseline' : 'rules.calibrated', { v: r.version });
 }
 
 function renderRulesPicker() {
@@ -200,7 +272,7 @@ function renderRulesPicker() {
   select.innerHTML = allRules()
     .map((r) => `<option value="${escapeHtml(r.version)}"${r.version === rules.version ? ' selected' : ''}>${escapeHtml(describeRules(r))}</option>`)
     .join('');
-  versionEl.textContent = `Computed by fixed rules, not AI. ${rules.based_on ? `Rules ${rules.version} were calibrated from ${rules.based_on} on logged actual hours.` : 'Baseline rules, not yet calibrated.'}`;
+  versionEl.textContent = rules.based_on ? t('rules.noteCalibrated', { v: rules.version, from: rules.based_on }) : t('rules.noteBaseline');
 }
 
 function setActiveRules(version) {
@@ -254,11 +326,13 @@ function loadIntoForm(entry) {
 }
 
 async function init() {
+  applyStatic();
+  for (const btn of document.querySelectorAll('[data-lang]')) btn.addEventListener('click', () => setLang(btn.dataset.lang));
   try {
     const index = await fetchJson(RULES_INDEX_URL);
     shippedRules = await Promise.all(index.versions.map((v) => fetchJson(v.file)));
   } catch (err) {
-    output.innerHTML = `<p class="notice">Could not load the rules (${escapeHtml(err.message)}). Serve the folder over HTTP, e.g. <code>npm start</code>.</p>`;
+    output.innerHTML = `<p class="notice">${t('est.loadRulesFailed', { msg: escapeHtml(err.message) })}</p>`;
     return;
   }
   customRules = readStored(CUSTOM_RULES_KEY, []);
@@ -292,15 +366,15 @@ async function init() {
     const status = document.getElementById('copy-status');
     try {
       await navigator.clipboard.writeText(text);
-      status.textContent = 'Copied.';
+      status.textContent = t('est.copied');
     } catch {
-      status.textContent = 'Copy is blocked in this browser; select the questions above instead.';
+      status.textContent = t('est.copyBlocked');
     }
   });
   document.getElementById('rules-select').addEventListener('change', (e) => setActiveRules(e.target.value));
   aiReader = await initAiReader({ getRules: () => rules, applyInputs });
 
-  const log = await initLog({ rules, getCurrent, loadIntoForm, onChange: () => calibration?.refresh() });
+  log = await initLog({ rules, getCurrent, loadIntoForm, onChange: () => calibration?.refresh() });
   calibration = initCalibration({
     getEntries: log.getEntries,
     getVersions: allRules,

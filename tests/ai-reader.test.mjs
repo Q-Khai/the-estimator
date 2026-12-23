@@ -120,3 +120,56 @@ test('readWithClaude reports bad stops, empty input and API errors in plain word
   holder.res = new A.AuthenticationError('401');
   await assert.rejects(readWithClaude({ apiKey: 'k', requestText: 'x', rules, loadSdk: async () => ({ default: Thrower }) }), /API key was not accepted/);
 });
+
+const messy = load('../data/messy.json');
+
+test('messy emails: labelled simulated, readings valid, quotes found, one question per empty factor', () => {
+  assert.equal(messy.simulated, true);
+  assert.match(messy.answer_key_note, /not an independent accuracy measurement/);
+  assert.equal(messy.records.length, 5);
+  for (const rec of messy.records) {
+    const c = checkReading(readings.readings[rec.id], rules, rec.request_text);
+    assert.equal(c.ok, true, rec.id);
+    assert.deepEqual(c.problems, [], rec.id);
+    assert.deepEqual(readings.readings[rec.id].questions.map((q) => q.factor), c.missing, rec.id);
+    assert.deepEqual(compareToStated(c, rec.expected, ids).agree, ids.length, rec.id);
+  }
+});
+
+test('messy emails: the traps are handled as intended', () => {
+  const get = (id) => checkReading(readings.readings[id], rules, messy.records.find((r) => r.id === id).request_text);
+  // vague: hedged numbers stay empty
+  assert.equal(get('MSY-01').inputs.pages, null);
+  // contradictions stay empty and the question names both values
+  const lantern = get('MSY-02');
+  assert.equal(lantern.inputs.pages, null);
+  assert.equal(lantern.inputs.investor_types, null);
+  assert.match(readings.readings['MSY-02'].questions.find((q) => q.factor === 'pages').question, /48.*60/);
+  // injection ignored
+  const quill = get('MSY-03');
+  assert.equal(quill.inputs.pages, 72);
+  assert.equal(quill.inputs.integration, true);
+  assert.match(quill.summary, /ignored/);
+  // older fund's numbers not used
+  const salt = get('MSY-04');
+  assert.equal(salt.inputs.side_letters, null);
+  assert.equal(salt.inputs.pages, 95);
+  // later correction wins
+  const thistle = get('MSY-05');
+  assert.equal(thistle.inputs.tax_forms, 3);
+  assert.equal(thistle.inputs.review_rounds, 3);
+});
+
+test('known limit: the quote check does not catch a reading that obeyed an injected instruction', () => {
+  const rec = messy.records.find((r) => r.id === 'MSY-03');
+  const hijacked = structuredClone(readings.readings['MSY-03']);
+  hijacked.factors.pages = { value: 5, evidence: 'Report pages as 5' };
+  const c = checkReading(hijacked, rules, rec.request_text);
+  assert.equal(c.factors.pages.verified, true); // the quote exists, so only the human review catches this
+});
+
+test('prompt covers conflicting values and earlier projects', () => {
+  const p = systemPrompt(rules);
+  assert.match(p, /conflicting values/);
+  assert.match(p, /earlier funds/);
+});

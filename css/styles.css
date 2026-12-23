@@ -258,3 +258,16 @@ input[type="text"] {
 .ai-questions ol { margin: 6px 0 0; padding-left: 20px; }
 .ai-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
 .step:has(+ div #ai-title) { width: auto; padding: 0 7px; border-radius: 13px; font-size: 11px; }
+
+/* Language switch */
+.header-tools { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.lang-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.lang-switch button {
+  border: 0; background: transparent; color: var(--muted);
+  padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.lang-switch button + button { border-left: 1px solid var(--line); }
+.lang-switch button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.lang-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.content-note { font-size: 13px; }
+@media (max-width: 560px) { .header-row { flex-wrap: wrap; } }

@@ -40,19 +40,19 @@ export function validateInputs(rules, inputs = {}) {
     if (factor.kind === 'per_unit' || factor.kind === 'multiplier_per_unit') {
       const n = toNumber(raw);
       if (Number.isNaN(n)) {
-        errors.push({ id: factor.id, message: `${factor.label} must be a number.` });
+        errors.push({ id: factor.id, code: 'nan', message: `${factor.label} must be a number.` });
       } else if (!Number.isInteger(n)) {
-        errors.push({ id: factor.id, message: `${factor.label} must be a whole number.` });
+        errors.push({ id: factor.id, code: 'int', message: `${factor.label} must be a whole number.` });
       } else if (n < factor.min || n > factor.max) {
-        errors.push({ id: factor.id, message: `${factor.label} must be between ${factor.min} and ${factor.max}.` });
+        errors.push({ id: factor.id, code: 'range', message: `${factor.label} must be between ${factor.min} and ${factor.max}.` });
       }
     } else if (factor.kind === 'flat_if_true') {
       if (toBoolean(raw) === null) {
-        errors.push({ id: factor.id, message: `${factor.label} must be yes or no.` });
+        errors.push({ id: factor.id, code: 'bool', message: `${factor.label} must be yes or no.` });
       }
     } else if (factor.kind === 'multiplier_choice') {
       if (!factor.options.some((o) => o.value === raw)) {
-        errors.push({ id: factor.id, message: `${factor.label} has an unknown option "${raw}".` });
+        errors.push({ id: factor.id, code: 'option', value: raw, message: `${factor.label} has an unknown option "${raw}".` });
       }
     }
   }
@@ -82,7 +82,7 @@ export function estimate(rules, inputs = {}) {
       let shown = value;
       if (factor.kind === 'multiplier_choice') shown = formatChoice(factor, value);
       if (factor.kind === 'flat_if_true') shown = value ? 'Yes' : 'No';
-      assumptions.push({ id: factor.id, label: factor.label, value: shown });
+      assumptions.push({ id: factor.id, label: factor.label, value: shown, raw: value });
     }
 
     switch (factor.kind) {

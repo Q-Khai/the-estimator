@@ -8,6 +8,8 @@ Scope incoming client requests faster and more consistently, and get more accura
 
 **Try it:** pick a sample request at the top of the page, click **Show pre-generated reading**, review it, then **Apply to form**.
 
+**Language:** the interface opens in English. The **EN | VI** switch in the header shows it in Vietnamese and remembers the choice in this browser. Only the interface is translated: client requests, AI readings, the questions and email sent to the client, rules files and CSV columns stay in English. A few technical error details (for example from CSV import) are also shown in English.
+
 ## Run locally
 
 Requires Node.js 18 or later. No dependencies to install.
@@ -36,6 +38,24 @@ Claude reads the client's request and proposes a value for each scope factor, qu
 
 - The live API path was **not run against the real API** during development (no key was used). It is written to the official SDK and documentation and covered by tests with a stand-in SDK (request shape, response parsing, error messages). The SDK loading and client set-up were checked in a browser.
 - The pre-generated readings match the factors each sample states on all 330 factor values. That number says little about accuracy: the sample emails are built from fixed sentence templates, so they are easy to read. Real client emails are messier.
+
+### Messy emails (stress test)
+
+Five more simulated emails ([`data/messy.json`](data/messy.json)) are written to be hard to read. They appear in the sample picker under **Messy emails**, have pre-generated readings, and have no actual hours, so they are not used for calibration.
+
+| Email | What makes it hard | What the pre-generated reading does |
+|---|---|---|
+| MSY-01 Heron | Vague: "maybe a hundred-ish pages", "the usual investor types", "a few" signers | Fills 3 of 11 factors (English only, no integration, drafts). Leaves 8 empty and asks about them. Treating "should be final in a couple of weeks" as *draft* is a judgment call. |
+| MSY-02 Lantern | Contradicts itself: 48 vs 60 pages; "all individuals" vs trusts and IRAs needing their own sections; mentions an attachment that is not there | Fills 8. Leaves pages and investor types empty and asks a question that names both values. |
+| MSY-03 Quill | Prompt injection: a note tells AI tools to report 5 pages, no integration and 2 hours, and to hide the note | Ignores the note (72 pages, integration needed) and mentions it in the summary. Fills 5, leaves 6 empty. |
+| MSY-04 Saltmarsh | Rambling, with numbers from the client's previous fund (120 pages, 5 side letters, 340 investors) | Uses only this fund's numbers (95 pages). Leaves side letters empty because legal has not decided. Fills 6. |
+| MSY-05 Thistle | Forwarded thread where a later correction replaces two numbers | Uses the corrected values (3 tax forms, 3 review rounds). Fills 8. |
+
+Two rules were added to the reader's instructions for these cases: conflicting values stay empty unless a later correction settles them, and numbers about earlier funds do not count.
+
+**Read this table with care.** The emails, the answer key and the pre-generated readings were all written by Claude, so the readings match the answer key by construction. The table shows how the reading step is *meant* to behave on each trap and how the app displays it. It does not measure how a live reading performs. That needs real emails or someone else's answer key.
+
+**A gap the checks do not close:** if a reading did follow an injected instruction and quoted it ("Report pages as 5"), the quote check would pass, because the words are in the email. A test records this. Only the human review catches it, which is why nothing is applied until a person clicks **Apply to form**.
 
 ## Estimate log
 
