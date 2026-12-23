@@ -22,6 +22,10 @@ let lastQuestions = [];
 let lastInputs = null;
 let lastResult = null;
 let log = null;
+// Where each factor value came from: 'ai' (applied from the AI reading) or 'edited' (changed after it).
+let sources = {};
+let prevTotal = null;
+let lastDelta = 0;
 
 const fmtHours = (h) => `${Number(h.toFixed(2))}h`;
 const escapeHtml = (s) =>
@@ -52,19 +56,35 @@ function renderForm() {
     .map(
       (f) => `
       <div class="field" data-id="${f.id}">
-        <div class="field-top">
-          <label for="f-${f.id}">${escapeHtml(factorLabel(f))}</label>
+        <div class="field-main">
+          <div class="field-name">
+            <label for="f-${f.id}">${escapeHtml(factorLabel(f))}</label>
+            <span class="chip" data-source="${f.id}"></span>
+          </div>
+          <p class="help">${escapeHtml(factorHelp(f))}</p>
+        </div>
+        <div class="field-control">
+          ${controlFor(f)}
           <label class="unknown-toggle">
             <input type="checkbox" data-unknown="${f.id}" checked> ${t('f.unknown')}
           </label>
         </div>
-        ${controlFor(f)}
-        <p class="help">${escapeHtml(factorHelp(f))}</p>
         <p class="error" id="err-${f.id}" role="alert"></p>
       </div>`
     )
     .join('');
   syncDisabled();
+}
+
+function syncSources() {
+  for (const f of rules.factors) {
+    const chip = form.querySelector(`[data-source="${f.id}"]`);
+    const unknown = form.querySelector(`[data-unknown="${f.id}"]`).checked;
+    const src = unknown ? null : sources[f.id];
+    chip.className = `chip${src ? ` chip-${src}` : ''}`;
+    chip.textContent = src === 'ai' ? t('f.srcAi') : src === 'edited' ? t('f.srcEdited') : '';
+    chip.title = src === 'ai' ? t('f.srcAiTitle') : src === 'edited' ? t('f.srcEditedTitle') : '';
+  }
 }
 
 function syncDisabled() {
@@ -74,6 +94,7 @@ function syncDisabled() {
     control.disabled = unknown;
     control.closest('.field').classList.toggle('is-unknown', unknown);
   }
+  syncSources();
 }
 
 function readInputs() {
@@ -171,6 +192,14 @@ function renderEstimate() {
   lastInputs = inputs;
   lastResult = result;
   document.getElementById('save-btn').disabled = !result.ok;
+  let changed = false;
+  if (result.ok) {
+    if (prevTotal !== null && result.total !== prevTotal) {
+      lastDelta = result.total - prevTotal;
+      changed = true;
+    }
+    prevTotal = result.total;
+  }
 
   for (const f of rules.factors) {
     document.getElementById(`err-${f.id}`).textContent = '';
@@ -217,9 +246,12 @@ function renderEstimate() {
       </div>`
     : `<p class="all-known">${t('est.allKnown')}</p>`;
 
+  const delta = lastDelta
+    ? `<span class="delta ${lastDelta > 0 ? 'delta-up' : 'delta-down'}">${escapeHtml(t('est.delta', { sign: lastDelta > 0 ? '+' : '−', h: Number(Math.abs(lastDelta).toFixed(2)) }))}</span>`
+    : '';
   output.innerHTML = `
-    <div class="total">
-      <span class="total-value">${result.total}</span><span class="total-unit">${t('est.hours')}</span>
+    <div class="total${changed ? ' is-changed' : ''}">
+      <span class="total-value">${result.total}</span><span class="total-unit">${t('est.hours')}</span>${delta}
     </div>
     <p class="formula muted">${t('est.formula', { subtotal: fmtHours(result.subtotal), mult: Number(result.combinedMultiplier.toFixed(3)), round: rules.rounding_hours })}</p>
     <table class="breakdown">
@@ -297,6 +329,8 @@ function getCurrent() {
 
 // Set the factor form from a set of inputs (null = Unknown), e.g. a reviewed AI reading.
 function applyInputs(inputs) {
+  sources = {};
+  for (const f of rules.factors) if (inputs[f.id] !== null && inputs[f.id] !== undefined) sources[f.id] = 'ai';
   renderForm();
   for (const f of rules.factors) {
     const value = inputs[f.id];
@@ -306,11 +340,13 @@ function applyInputs(inputs) {
   }
   syncDisabled();
   renderEstimate();
-  document.getElementById('factors-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('factors-title').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // Put a logged request back into the form, so it can be reviewed or re-estimated.
 function loadIntoForm(entry) {
+  sources = {};
+  showView('workspace', true);
   document.getElementById('request-name').value = entry.name || '';
   document.getElementById('request-text').value = entry.request_text || '';
   renderForm();
@@ -325,7 +361,22 @@ function loadIntoForm(entry) {
   document.getElementById('request-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// Three views share one page: the workspace, the estimate log and the rules. The hash picks one.
+const VIEWS = ['workspace', 'log', 'improve'];
+function showView(name, updateHash = false) {
+  const view = VIEWS.includes(name) ? name : 'workspace';
+  for (const el of document.querySelectorAll('[data-view]')) el.hidden = el.dataset.view !== view;
+  for (const a of document.querySelectorAll('[data-view-link]')) {
+    if (a.dataset.viewLink === view) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  if (updateHash && location.hash !== `#${view}`) history.pushState(null, '', `#${view}`);
+  window.scrollTo(0, 0);
+}
+
 async function init() {
+  showView(location.hash.slice(1));
+  window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
   applyStatic();
   for (const btn of document.querySelectorAll('[data-lang]')) btn.addEventListener('click', () => setLang(btn.dataset.lang));
   try {
@@ -342,7 +393,14 @@ async function init() {
   renderForm();
   renderEstimate();
 
-  form.addEventListener('input', renderEstimate);
+  form.addEventListener('input', (e) => {
+    const id = e.target.name;
+    if (id && sources[id] === 'ai') {
+      sources[id] = 'edited';
+      syncSources();
+    }
+    renderEstimate();
+  });
   form.addEventListener('change', (e) => {
     if (e.target.matches('[data-unknown]')) {
       syncDisabled();
@@ -351,6 +409,7 @@ async function init() {
     renderEstimate();
   });
   document.getElementById('reset-btn').addEventListener('click', () => {
+    sources = {};
     renderForm();
     renderEstimate();
   });

@@ -8,169 +8,169 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="wrap header-row">
-      <div>
+  <div class="app">
+    <aside class="rail">
+      <div class="rail-brand">
         <h1 class="brand">The Estimator</h1>
         <p class="tagline" data-i18n="header.tagline">Scope a fund document digitization request in minutes, the same way every time.</p>
       </div>
-      <div class="header-tools">
+      <nav class="rail-nav" aria-label="Sections">
+        <a href="#workspace" data-view-link="workspace" aria-current="page"><span data-i18n="nav.workspace">Workspace</span></a>
+        <a href="#log" data-view-link="log"><span data-i18n="nav.log">Estimate log</span></a>
+        <a href="#improve" data-view-link="improve"><span data-i18n="nav.rules">Rules</span></a>
+      </nav>
+      <div class="rail-foot">
+        <span class="badge" data-i18n="header.badge" data-i18n-title="header.badgeTitle" title="No real client data is used anywhere in this app.">Simulated data</span>
         <div class="lang-switch" role="group" aria-label="Language / Ngôn ngữ">
           <button type="button" data-lang="en" aria-pressed="true">EN</button>
           <button type="button" data-lang="vi" aria-pressed="false">VI</button>
         </div>
-        <span class="badge" data-i18n="header.badge" data-i18n-title="header.badgeTitle" title="No real client data is used anywhere in this app.">Simulated data</span>
       </div>
-    </div>
-  </header>
-
-  <main>
-  <div class="wrap layout">
-    <div class="col-main">
-      <section class="card" aria-labelledby="request-title">
-        <div class="card-head">
-          <span class="step">1</span>
-          <div>
-            <h2 id="request-title" data-i18n="req.title">Client request</h2>
-            <p class="muted" data-i18n="req.intro">Paste what the client sent. It is kept with the estimate for later review.</p>
-          </div>
-        </div>
-        <div class="sample-row">
-          <label for="sample-select" data-i18n="req.sample">Try a sample request</label>
-          <select id="sample-select"></select>
-        </div>
-        <label class="field-label" for="request-name" data-i18n-html="req.name">Request name <span class="muted">(optional)</span></label>
-        <input type="text" id="request-name" maxlength="80" data-i18n-placeholder="req.namePh" placeholder="e.g. Project Kestrel subscription docs">
-        <label class="field-label" for="request-text" data-i18n="req.text">Client request text</label>
-        <textarea id="request-text" rows="8" data-i18n-placeholder="req.textPh" placeholder="e.g. Hi team, we are launching Fund III and need our 52-page subscription booklet online for individuals, entities and trusts..."></textarea>
-      </section>
-
-      <section class="card" aria-labelledby="ai-title">
-        <div class="card-head">
-          <span class="step">AI</span>
-          <div>
-            <h2 id="ai-title" data-i18n="ai.title">Read the request with AI</h2>
-            <p class="muted" data-i18n="ai.intro">Claude reads the request and proposes each scope factor with a quote as evidence. It leaves a factor empty when the request does not say. It never estimates hours: you review the reading, and the rules compute the estimate.</p>
-          </div>
-        </div>
-        <div class="ai-key-row">
-          <label class="field-label" for="ai-key" data-i18n-html="ai.key">Your Anthropic API key <span class="muted">(for live reading)</span></label>
-          <input type="password" id="ai-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
-          <p class="help" data-i18n="ai.keyHelp">Kept in this page's memory only and sent only to Anthropic's API. It is not saved and is gone when you close or reload the page. Each reading is billed to your key.</p>
-        </div>
-        <div class="ai-buttons">
-          <button type="button" class="btn btn-primary" id="ai-read" data-i18n="ai.read">Read with Claude</button>
-          <button type="button" class="btn btn-ghost" id="ai-pregen" data-i18n="ai.pregen" data-i18n-title="ai.pregenTitle" title="Available for the sample requests">Show pre-generated reading</button>
-        </div>
-        <p class="ai-status" id="ai-status" role="status" aria-live="polite"></p>
-        <div id="ai-result"></div>
-      </section>
-
-      <section class="card" aria-labelledby="factors-title">
-        <div class="card-head">
-          <span class="step">2</span>
-          <div>
-            <h2 id="factors-title" data-i18n="f.title">Scope factors</h2>
-            <p class="muted" data-i18n-html="f.intro">Tick <em>Unknown</em> when the request does not say. The estimate then uses the rule's default and lists it as an assumption to confirm.</p>
-          </div>
-        </div>
-        <form id="factor-form" class="factor-grid" novalidate></form>
-        <div class="form-actions">
-          <button type="button" id="reset-btn" class="btn btn-ghost" data-i18n="f.reset">Reset all to unknown</button>
-        </div>
-      </section>
-    </div>
-
-    <aside class="col-side">
-      <section class="card estimate-card" aria-labelledby="estimate-title" aria-live="polite">
-        <div class="card-head">
-          <span class="step">3</span>
-          <div>
-            <h2 id="estimate-title" data-i18n="est.title">Estimate</h2>
-            <p class="muted" id="rules-version"></p>
-          </div>
-        </div>
-        <div class="rules-picker">
-          <label for="rules-select" data-i18n="est.rulesVersion">Rules version</label>
-          <select id="rules-select"></select>
-        </div>
-        <div id="estimate-output"></div>
-        <div class="save-row">
-          <button type="button" id="save-btn" class="btn btn-primary" data-i18n="est.save">Save to estimate log</button>
-          <p id="save-status" class="save-status" role="status"></p>
-        </div>
-      </section>
     </aside>
-  </div>
 
-  <div class="wrap log-wrap">
-    <section class="card log-card" id="log" aria-labelledby="log-title">
-      <div class="card-head">
-        <span class="step">4</span>
-        <div>
-          <h2 id="log-title" data-i18n="log.title">Estimate log</h2>
-          <p class="muted" data-i18n="log.intro">Every saved estimate is kept here. When the work is done, enter the actual hours to see how far off the estimate was. Pre-loaded with 30 simulated past requests.</p>
+    <main class="content">
+      <div class="view view-workspace" id="workspace" data-view="workspace">
+        <div class="pane pane-input">
+          <section class="panel" aria-labelledby="request-title">
+            <header class="panel-head">
+              <h2 id="request-title" data-i18n="req.title">Client request</h2>
+            </header>
+            <div class="panel-body">
+              <p class="intro" data-i18n="req.intro">Paste what the client sent. It is kept with the estimate for later review.</p>
+              <div class="sample-row">
+                <label class="field-label" for="sample-select" data-i18n="req.sample">Try a sample request</label>
+                <select id="sample-select"></select>
+              </div>
+              <label class="field-label" for="request-name" data-i18n-html="req.name">Request name <span class="muted">(optional)</span></label>
+              <input type="text" id="request-name" maxlength="80" data-i18n-placeholder="req.namePh" placeholder="e.g. Project Kestrel subscription docs">
+              <label class="field-label" for="request-text" data-i18n="req.text">Client request text</label>
+              <textarea id="request-text" rows="7" data-i18n-placeholder="req.textPh" placeholder="e.g. Hi team, we are launching Fund III and need our 52-page subscription booklet online for individuals, entities and trusts..."></textarea>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="ai-title">
+            <header class="panel-head">
+              <h2 id="ai-title" data-i18n="ai.title">Read the request with AI</h2>
+            </header>
+            <div class="panel-body">
+              <p class="intro" data-i18n="ai.intro">Claude reads the request and proposes each scope factor with a quote as evidence. It leaves a factor empty when the request does not say. It never estimates hours: you review the reading, and the rules compute the estimate.</p>
+              <div class="ai-buttons">
+                <button type="button" class="btn btn-primary" id="ai-pregen" data-i18n="ai.pregen" data-i18n-title="ai.pregenTitle" title="Available for the sample requests">Show pre-generated reading</button>
+                <button type="button" class="btn btn-ghost" id="ai-read" data-i18n="ai.read">Read with Claude</button>
+              </div>
+              <details class="ai-key">
+                <summary data-i18n-html="ai.key">Your Anthropic API key <span class="muted">(for live reading)</span></summary>
+                <label class="sr-only" for="ai-key" data-i18n-html="ai.key">Your Anthropic API key <span class="muted">(for live reading)</span></label>
+                <input type="password" id="ai-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+                <p class="help" data-i18n="ai.keyHelp">Kept in this page's memory only and sent only to Anthropic's API. It is not saved and is gone when you close or reload the page. Each reading is billed to your key.</p>
+              </details>
+              <p class="ai-status" id="ai-status" role="status" aria-live="polite"></p>
+              <div id="ai-result"></div>
+            </div>
+          </section>
         </div>
-      </div>
-      <div id="log-summary" class="log-summary" aria-live="polite"></div>
-      <div class="log-toolbar">
-        <label class="sr-only" for="log-filter" data-i18n="log.show">Show</label>
-        <select id="log-filter">
-          <option value="all" data-i18n="log.all">All entries</option>
-          <option value="user" data-i18n="log.user">My estimates</option>
-          <option value="sample" data-i18n="log.sample">Simulated samples</option>
-          <option value="open" data-i18n="log.open">Waiting for actual hours</option>
-        </select>
-        <span class="toolbar-gap"></span>
-        <button type="button" id="export-btn" class="btn btn-ghost" data-i18n="log.export">Export CSV</button>
-        <label class="btn btn-ghost file-btn"><span data-i18n="log.import">Import CSV</span><input type="file" id="import-input" accept=".csv,text/csv" class="sr-only"></label>
-        <button type="button" id="reset-log-btn" class="btn btn-ghost" data-i18n="log.reset">Reset to sample data</button>
-      </div>
-      <p id="log-status" class="log-status" role="status"></p>
-      <div class="table-scroll">
-        <table class="log-table">
-          <thead>
-            <tr>
-              <th scope="col" data-i18n="log.colId">ID</th>
-              <th scope="col" data-i18n="log.colRequest">Request</th>
-              <th scope="col" data-i18n="log.colReceived">Received</th>
-              <th scope="col" data-i18n="log.colRules">Rules</th>
-              <th scope="col" class="num" data-i18n="log.colEstimate">Estimate</th>
-              <th scope="col" class="num" data-i18n="log.colActual">Actual</th>
-              <th scope="col" class="num" data-i18n="log.colError">Error</th>
-              <th scope="col" data-i18n="log.colMissing">Missing at intake</th>
-              <th scope="col"><span class="sr-only" data-i18n="log.colActions">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody id="log-body"></tbody>
-        </table>
-      </div>
-    </section>
 
-    <section class="card cal-card" id="improve" aria-labelledby="cal-title">
-      <div class="card-head">
-        <span class="step">5</span>
-        <div>
-          <h2 id="cal-title" data-i18n="cal.title">Improve the rules</h2>
-          <p class="muted" data-i18n="cal.intro">Compare each rules version against held-out records, then let the log suggest better weights. A person approves every change, and each approved set becomes a new version, so past estimates stay traceable.</p>
+        <div class="pane pane-factors">
+          <section class="panel" aria-labelledby="factors-title">
+            <header class="panel-head">
+              <h2 id="factors-title" data-i18n="f.title">Scope factors</h2>
+              <button type="button" id="reset-btn" class="btn btn-quiet btn-small" data-i18n="f.reset">Reset all to unknown</button>
+            </header>
+            <div class="panel-body">
+              <p class="intro" data-i18n-html="f.intro">Tick <em>Unknown</em> when the request does not say. The estimate then uses the rule's default and lists it as an assumption to confirm.</p>
+            </div>
+            <form id="factor-form" class="factor-list" novalidate></form>
+          </section>
         </div>
-      </div>
-      <div id="cal-versions"></div>
-      <div id="cal-gap"></div>
-      <div class="cal-actions">
-        <button type="button" id="cal-suggest" class="btn btn-primary" data-i18n="cal.suggest">Suggest updated rules from the log</button>
-        <p class="muted cal-hint" data-i18n="cal.hint">Starts from the active rules. Fits only on completed entries with confirmed scope, never on held-out records.</p>
-      </div>
-      <div id="cal-result" aria-live="polite"></div>
-    </section>
-  </div>
-  </main>
 
-  <footer class="site-footer">
-    <div class="wrap">
-      <p data-i18n="footer.text">All requests, figures and rules in this app are simulated for a hiring exercise. They do not describe any real client, fund or company.</p>
-    </div>
-  </footer>
+        <aside class="pane pane-estimate">
+          <section class="panel estimate-panel" aria-labelledby="estimate-title" aria-live="polite">
+            <header class="panel-head">
+              <h2 id="estimate-title" data-i18n="est.title">Estimate</h2>
+              <div class="rules-picker">
+                <label class="sr-only" for="rules-select" data-i18n="est.rulesVersion">Rules version</label>
+                <select id="rules-select"></select>
+              </div>
+            </header>
+            <div class="panel-body">
+              <p class="muted rules-note" id="rules-version"></p>
+              <div id="estimate-output"></div>
+            </div>
+            <div class="save-row">
+              <button type="button" id="save-btn" class="btn btn-primary" data-i18n="est.save">Save to estimate log</button>
+              <p id="save-status" class="save-status" role="status"></p>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <div class="view view-wide" id="log" data-view="log" hidden>
+        <section class="panel" aria-labelledby="log-title">
+          <header class="panel-head panel-head-lg">
+            <h2 id="log-title" data-i18n="log.title">Estimate log</h2>
+          </header>
+          <div class="panel-body">
+            <p class="intro" data-i18n="log.intro">Every saved estimate is kept here. When the work is done, enter the actual hours to see how far off the estimate was. Pre-loaded with 30 simulated past requests.</p>
+            <div id="log-summary" class="log-summary" aria-live="polite"></div>
+            <div class="log-toolbar">
+              <label class="sr-only" for="log-filter" data-i18n="log.show">Show</label>
+              <select id="log-filter">
+                <option value="all" data-i18n="log.all">All entries</option>
+                <option value="user" data-i18n="log.user">My estimates</option>
+                <option value="sample" data-i18n="log.sample">Simulated samples</option>
+                <option value="open" data-i18n="log.open">Waiting for actual hours</option>
+              </select>
+              <span class="toolbar-gap"></span>
+              <button type="button" id="export-btn" class="btn btn-ghost btn-small" data-i18n="log.export">Export CSV</button>
+              <label class="btn btn-ghost btn-small file-btn"><span data-i18n="log.import">Import CSV</span><input type="file" id="import-input" accept=".csv,text/csv" class="sr-only"></label>
+              <button type="button" id="reset-log-btn" class="btn btn-quiet btn-small" data-i18n="log.reset">Reset to sample data</button>
+            </div>
+            <p id="log-status" class="log-status" role="status"></p>
+          </div>
+          <div class="table-scroll">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="log.colId">ID</th>
+                  <th scope="col" data-i18n="log.colRequest">Request</th>
+                  <th scope="col" data-i18n="log.colReceived">Received</th>
+                  <th scope="col" data-i18n="log.colRules">Rules</th>
+                  <th scope="col" class="num" data-i18n="log.colEstimate">Estimate</th>
+                  <th scope="col" class="num" data-i18n="log.colActual">Actual</th>
+                  <th scope="col" class="num" data-i18n="log.colError">Error</th>
+                  <th scope="col" data-i18n="log.colMissing">Missing at intake</th>
+                  <th scope="col"><span class="sr-only" data-i18n="log.colActions">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="log-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="view view-wide" id="improve" data-view="improve" hidden>
+        <section class="panel" aria-labelledby="cal-title">
+          <header class="panel-head panel-head-lg">
+            <h2 id="cal-title" data-i18n="cal.title">Improve the rules</h2>
+          </header>
+          <div class="panel-body">
+            <p class="intro" data-i18n="cal.intro">Compare each rules version against held-out records, then let the log suggest better weights. A person approves every change, and each approved set becomes a new version, so past estimates stay traceable.</p>
+            <div id="cal-versions"></div>
+            <div id="cal-gap"></div>
+            <div class="cal-actions">
+              <button type="button" id="cal-suggest" class="btn btn-primary" data-i18n="cal.suggest">Suggest updated rules from the log</button>
+              <p class="muted cal-hint" data-i18n="cal.hint">Starts from the active rules. Fits only on completed entries with confirmed scope, never on held-out records.</p>
+            </div>
+            <div id="cal-result" aria-live="polite"></div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="app-footer">
+        <p data-i18n="footer.text">All requests, figures and rules in this app are simulated for a hiring exercise. They do not describe any real client, fund or company.</p>
+      </footer>
+    </main>
+  </div>
 
   <script type="module" src="js/app.js"></script>
 </body>
