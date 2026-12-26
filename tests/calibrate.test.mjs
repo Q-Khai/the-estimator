@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { estimate, validateInputs } from '../js/engine.js';
 import { entriesFromSamples } from '../js/log.js';
-import { suggestRules, evaluate, splitForCalibration, usableForCalibration, describeChanges } from '../js/calibrate.js';
+import { suggestRules, evaluate, splitForCalibration, usableForCalibration, describeChanges, hasNewTrainingData } from '../js/calibrate.js';
 
 const v1 = JSON.parse(readFileSync(new URL('../rules/rules.v1.json', import.meta.url), 'utf8'));
 const data = JSON.parse(readFileSync(new URL('../data/samples.json', import.meta.url), 'utf8'));
@@ -97,4 +97,12 @@ test('accuracy trend skips entries without actual hours', async () => {
   const trend = accuracyTrend([v1], open);
   assert.deepEqual(trend.months, []);
   assert.equal(trend.holdoutFrom, null);
+});
+
+test('no refit on entries the rules were already fitted on', () => {
+  const { rules: v2 } = suggestRules(v1, train);
+  assert.equal(hasNewTrainingData(v1, train), true);
+  assert.equal(hasNewTrainingData(v2, train), false);
+  assert.equal(hasNewTrainingData(v2, [...train, { id: 'EST-001' }]), true);
+  assert.equal(hasNewTrainingData(v1, []), false);
 });

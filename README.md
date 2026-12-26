@@ -4,18 +4,16 @@ Scope incoming client requests faster and more consistently, and get more accura
 
 > **All data in this project is simulated.** No real client, fund or company data is used.
 
-**Status:** work in progress. A full README (problem, approach, limitations) will follow.
-
-**Try it:** the app opens on the **Dashboard**. Click **Try a sample request**, pick one, go to step 2 and click **Show pre-generated reading**, review it, then **Apply to form**. Step 3 shows the hours; step 4 saves the request to **Requests**.
+**Try it:** the app opens on the **Dashboard**. Click **Try a sample request**, pick one, go to step 2 and click **Show pre-generated reading**, review it, then **Apply to form**. The factors and the live hours sit under the reading on the same step. Step 3 shows the estimate sheet and saves the request to **Requests**.
 
 ## How it is organised
 
 | Page | What it is for |
 |---|---|
-| **Dashboard** | Where the work stands (requests by status), what needs doing next, and how accurate the estimates have been, with a small accuracy-over-time chart. A dismissible *Getting started* card explains the four steps on first visit. |
-| **Help** | Opens from the top bar: a searchable panel that explains the four steps, the request statuses, every accuracy figure and how to read an estimate. The small "?" next to each figure gives the same explanation in place. |
+| **Dashboard** | Where the work stands (requests by status), what needs doing next, and how accurate the estimates have been, with a small accuracy-over-time chart. A dismissible *Getting started* card explains the steps on first visit. |
+| **Help** | Opens from the top bar: a searchable panel that explains the steps, the request statuses, every accuracy figure and how to read an estimate. The small "?" next to each figure gives the same explanation in place. |
 | **Requests** | Every estimated request, as a table or a board with one column per status: *Estimated* → *Waiting on client* → *In progress* → *Done*. Search, filter, and change the status on a row, or drag a card to another column (dropping on *Done* asks for the actual hours). Clicking a request opens a detail panel with its progress, figures, missing information and the client's text. A request becomes *Done* only when its actual hours are entered, so only finished work is ever measured. |
-| **Estimate** | One request at a time, in four steps: 1 add the request (text or files), 2 AI reads it, 3 check the factors and see the hours, 4 save and follow up. Any step can be revisited, and step 2 can be skipped. |
+| **Estimate** | One request at a time, in three steps: 1 add the request (text or files); 2 read and check: the AI reading, the 11 factors and the hours on one screen, so a correction shows its effect at once (the AI reading is optional); 3 result and save: an estimate sheet with the hours, the working days for one person at 8 hours a day, how many factors the request stated, where the hours go (a bar per line, plus the complexity uplift), the client questions, and Save to Requests. Any step can be revisited. |
 | **Rules & accuracy** | Compare rules versions on held-out records, see the cost of missing information, and approve better weights. |
 
 Each number on the Dashboard, the Requests summary, the estimate and the rules page has a **?** next to it that explains in plain words what it means and whether higher or lower is better.
@@ -56,7 +54,7 @@ Claude reads the client's request and proposes a value for each scope factor, qu
 
 - **Checks on every reading** ([`js/ai-reader.js`](js/ai-reader.js)): each value must be valid for the rules (out-of-range values are dropped), and each quote must appear in the request text; a quote that does not is flagged for review.
 - **Live reading uses your own key.** Paste an Anthropic API key into the page. It stays in the page's memory only, is sent only to Anthropic's API, and is gone when the page is closed or reloaded. Calls go from the browser with the official SDK (`@anthropic-ai/sdk`, loaded from esm.sh), model `claude-opus-5-6`, structured outputs (a JSON schema built from the rules) and the server-side refusal fallback. Claude Opus 5.6 requires your organization to allow 30-day data retention.
-- **Pre-generated readings for the 30 samples** ([`data/readings.json`](data/readings.json)) let you see the step without a key. They were written by Claude (in Claude Code, during development) from the request text alone, following the same instructions and output format as the live reader. They are **not** output of the app's API call, and a live reading can differ.
+- **Pre-generated readings for the 30 samples** ([`data/readings.json`](data/readings.json)) let you see the step without a key. They use the same output format as the live reader and are written by the sample script together with the emails: each quote is the sentence that states the factor, so they match by construction. They are **not** output of the app's API call, and a live reading can differ.
 
 **Limits, stated plainly:**
 
@@ -86,9 +84,9 @@ Two rules were added to the reader's instructions for these cases: conflicting v
 Every estimate can be saved to Requests together with the client's request text. Move it along with the status menu as it progresses. When the work is done, enter the actual hours: the log shows each estimate's error and, across all completed entries, the mean absolute error, the share within ±20% and whether the rules tend to over- or underestimate. The list is pre-loaded with the 30 simulated completed records below, so the measurement can be seen straight away, plus 5 simulated open requests (the messy emails, estimated with the active rules from what each email states) so the pipeline is not empty.
 
 - The log is stored in the browser (localStorage) only. Nothing is sent to a server.
-- The status of an open request is kept in the browser but is not part of the CSV columns; an imported entry without actual hours starts as *Estimated*.
-- **Export CSV** saves the whole log, including the request text and the stated and confirmed factor values. **Import CSV** adds entries from such a file (an entry with the same id is replaced). Rows with invalid numbers are rejected with the row number and nothing is changed.
-- **Open** puts a logged request back into the form to review or re-estimate it.
+- **Export CSV** saves the whole log, including each request's status, whether a sample record is used for tuning or held out (`split`), the request text and the stated and confirmed factor values, so exporting and importing again gives back the same log. **Import CSV** adds entries from such a file (an entry with the same id is replaced). Rows with invalid numbers are rejected with the row number and nothing is changed.
+- **Open** puts a logged request back into the form to review or re-estimate it. Saving it creates a new entry; saving the same estimate twice is refused.
+- **Actual hours far from the estimate** (3 times or more either way) ask for confirmation before they are saved, because one typo (100 instead of 10) would distort every accuracy figure.
 
 ## Questions for the client
 
@@ -98,10 +96,10 @@ Every factor the request did not mention is listed as an assumption, together wi
 
 Rules are versioned files: [`rules/rules.v1.json`](rules/rules.v1.json) is the starting baseline and [`rules/rules.v2.json`](rules/rules.v2.json) was calibrated from the log. What changed and why is in [`rules/CHANGELOG.md`](rules/CHANGELOG.md). The app uses the newest version by default and every logged estimate records which version produced it.
 
-The loop, all inside the app (section 5, "Improve the rules"):
+The loop, all inside the app (the **Rules & accuracy** page):
 
 1. **Measure.** Each rules version is scored on 10 held-out records it was never fitted on, both with the information the client's email gave ("at intake") and with the full scope confirmed later.
-2. **Suggest.** "Suggest updated rules from the log" refits the weights of the active version from completed entries with confirmed scope. Errors are measured in relative terms and every weight is pulled toward its current value, so with little data it only moves as far as the data clearly supports. The structure of the rules never changes, only the numbers.
+2. **Suggest.** "Suggest updated rules from the log" refits the weights of the active version from completed entries with confirmed scope. Errors are measured in relative terms and every weight is pulled toward its current value, so with little data it only moves as far as the data clearly supports. The structure of the rules never changes, only the numbers. A version is never refitted on the same completed entries it was fitted on: the app asks for more actual hours first, because refitting on the same data only drifts the weights and keeps reusing the held-out records to choose a winner. (To try the step on the sample data, pick rules v1 first.)
 3. **Approve.** The suggestion is shown as a list of weight changes plus its score on the held-out records. Nothing changes until a person approves it; it then becomes a new version (kept in this browser), and past estimates keep the version they were made with.
 
 `npm run calibrate` runs the same code from the command line and writes `rules.v2.json` and the changelog.
@@ -110,11 +108,11 @@ On the simulated data, mean absolute error on the held-out records fell from 30.
 
 The difference between "at intake" and "confirmed scope" is the cost of missing information. Better weights cannot remove it; asking the client the right questions can, which is why the app also drafts those questions.
 
-User estimates count toward calibration only when they have confirmed scope. In this version, that means sample records (which carry confirmed scope); estimates you save keep their stated factors only.
+Your own requests teach the rules too. When a request is *Done*, its detail panel asks for the **Final scope**: what the work really involved, pre-filled from what the request stated, with the factors that were unknown at intake highlighted. Once every factor is confirmed, the request joins the records the rules are fitted on, and the Rules & accuracy page lists how many completed requests still wait for it.
 
 ## Sample data (simulated)
 
-[`data/samples.json`](data/samples.json) holds 30 invented client requests for digitizing fund subscription documents, made by [`scripts/generate-samples.mjs`](scripts/generate-samples.mjs) (`npm run generate:samples`, fixed seed so the output is repeatable). For each request the script:
+[`data/samples.json`](data/samples.json) holds 30 invented client requests for digitizing fund subscription documents, written to resemble what a private-markets fund manager sends a digitization team: the fund's strategy (buyout, growth, venture, real estate, private credit, infrastructure, secondaries, hedge), its structure (parallel or feeder vehicles, further closes, returning investors), investor paths with their own AML/KYC checklists, tax forms, side letters, signers, and whether approved data should sync to a fund administrator, CRM or data warehouse. Every fund, firm and person is invented. The data is made by [`scripts/generate-samples.mjs`](scripts/generate-samples.mjs) (`npm run generate:samples`, fixed seed so the output is repeatable). For each request the script:
 
 1. Draws the request's real scope (pages, investor types, tax forms and so on) from plausible ranges.
 2. Writes an email-style request that states most of the scope and leaves 0 to 3 items out, as real client emails often do.

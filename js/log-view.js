@@ -2,9 +2,10 @@
 // Entries live in localStorage in this browser only; nothing is sent anywhere.
 
 import {
-  entriesFromSamples, entriesFromOpen, makeEntry, withActual, withStatus, statusOf, variance, summarize, toCsv, fromCsv, mergeEntries,
+  entriesFromSamples, entriesFromOpen, makeEntry, withActual, unusualActual, withConfirmed, confirmDraft, withStatus, statusOf, variance, summarize, toCsv, fromCsv, mergeEntries,
 } from './log.js';
-import { t, factorLabel } from './i18n.js';
+import { t, factorLabel, optionLabel } from './i18n.js';
+import { usableForCalibration } from './calibrate.js';
 import { info } from './info.js';
 
 const STORAGE_KEY = 'estimator.log.v1';
@@ -204,6 +205,62 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
     if (board) renderBoard(); else renderTable();
   }
 
+  // ---- Final scope: what the work really involved, recorded when it is done ----
+  function scopeControl(f, value, eid) {
+    const id = `scope-${eid}-${f.id}`;
+    const empty = value === null || value === undefined;
+    if (f.kind === 'per_unit' || f.kind === 'multiplier_per_unit') {
+      return `<input type="number" id="${id}" data-scope="${f.id}" min="${f.min}" max="${f.max}" step="1" inputmode="numeric" value="${empty ? '' : esc(value)}">`;
+    }
+    const opts = f.kind === 'flat_if_true'
+      ? [['false', t('no')], ['true', t('yes')]]
+      : f.options.map((o) => [o.value, optionLabel(f, o)]);
+    return `<select id="${id}" data-scope="${f.id}"><option value="">${t('log.scopeChoose')}</option>${opts.map(([val, label]) => `<option value="${esc(val)}"${!empty && String(value) === val ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
+  }
+
+  function scopeSection(e) {
+    if (!canEditActual(e)) return '';
+    const ok = usableForCalibration({ ...e, actual_hours: 1 });
+    const draft = confirmDraft(e, rules);
+    const fields = rules.factors.map((f) => {
+      const wasUnknown = e.stated_factors?.[f.id] === null || e.stated_factors?.[f.id] === undefined;
+      return `<div class="scope-field${wasUnknown && !e.confirmed_factors ? ' was-unknown' : ''}" data-scope-field="${f.id}">
+        <label for="scope-${esc(e.id)}-${f.id}">${esc(factorLabel(f))}${wasUnknown ? ` <span class="scope-tag">${t('log.scopeWasUnknown')}</span>` : ''}</label>
+        ${scopeControl(f, draft[f.id], esc(e.id))}
+      </div>`;
+    }).join('');
+    return `<section class="drawer-sec scope-sec" aria-labelledby="scope-title">
+        <h3 id="scope-title">${t('log.scopeTitle')} <span class="chip ${ok ? 'chip-ok' : 'chip-warn'}">${ok ? t('log.scopeConfirmed') : t('log.scopeNot')}</span>${info('help.scope')}</h3>
+        <p class="muted scope-note">${t('log.scopeNote')}</p>
+        <div class="scope-grid">${fields}</div>
+        <p class="log-status is-error scope-error" id="scope-error" role="alert"></p>
+        <button type="button" class="btn btn-ghost btn-small" data-scope-save="${esc(e.id)}">${t('log.scopeSave')}</button>
+      </section>`;
+  }
+
+  function saveScope(id) {
+    const entry = entries.find((x) => x.id === id);
+    if (!entry) return;
+    const raw = {};
+    el.drawer.querySelectorAll('[data-scope]').forEach((c) => { raw[c.dataset.scope] = c.value; });
+    el.drawer.querySelectorAll('.scope-field.has-error').forEach((n) => n.classList.remove('has-error'));
+    const errBox = el.drawer.querySelector('#scope-error');
+    try {
+      const next = withConfirmed(entry, raw, rules);
+      entries = entries.map((x) => (x.id === id ? next : x));
+      persist();
+      highlightId = id;
+      render();
+      setStatus(t('log.scopeSaved', { id }));
+      el.drawer.querySelector('[data-scope-save]')?.insertAdjacentHTML('afterend', `<span class="scope-ok" role="status">${esc(t('log.scopeSaved', { id }))}</span>`);
+    } catch (err) {
+      const bad = err.missing || (err.invalid || []).map((x) => x.id);
+      bad.forEach((fid) => el.drawer.querySelector(`[data-scope-field="${fid}"]`)?.classList.add('has-error'));
+      if (errBox) errBox.textContent = err.missing ? t('log.scopeMissing', { n: err.missing.length }) : t('log.scopeInvalid');
+      el.drawer.querySelector(`[data-scope-field="${bad[0]}"] [data-scope]`)?.focus();
+    }
+  }
+
   // ---- Detail drawer ----
   function renderDrawer() {
     const e = entries.find((x) => x.id === drawerId);
@@ -246,6 +303,7 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
             ${kv(t('log.colReceived'), esc(e.created || '–'))}
           </dl>
         </section>
+        ${st === 'done' ? scopeSection(e) : ''}
         <section class="drawer-sec">
           <h3>${t('log.colMissing')} <span class="col-count">${e.missing_at_intake.length}</span></h3>
           ${missing}
@@ -326,9 +384,13 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
 
   // Save the current estimate.
   el.save.addEventListener('click', () => {
-    const { name, requestText, inputs, result } = getCurrent();
+    const { name, requestText, inputs, result, savedId } = getCurrent();
     if (!result || !result.ok) {
       el.saveStatus.textContent = t('log.fixFirst');
+      return;
+    }
+    if (savedId && entries.some((e) => e.id === savedId)) {
+      el.saveStatus.textContent = t('log.alreadySaved', { id: savedId });
       return;
     }
     const entry = makeEntry({ entries, name, requestText, inputs, result, today: today() });
@@ -361,15 +423,26 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
     const input = ev.target.closest('[data-actual]');
     if (!input) return;
     const id = input.dataset.actual;
+    const entry = entries.find((e) => e.id === id);
+    const value = input.value.trim();
+    // A value far from the estimate is usually a typo (10 typed as 100), and one typo skews every accuracy figure.
+    const x = entry && value !== '' && Number(value) !== entry.actual_hours ? unusualActual(entry.estimate_hours, value) : null;
+    if (x && !window.confirm(t('log.confirmUnusual', { id, a: Number(value), e: entry.estimate_hours, x }))) {
+      input.value = entry.actual_hours ?? '';
+      setStatus(t('log.unusualKept', { id }));
+      return;
+    }
     try {
-      entries = entries.map((e) => (e.id === id ? withActual(e, input.value.trim(), today()) : e));
+      entries = entries.map((e) => (e.id === id ? withActual(e, value, today()) : e));
       persist();
-      setStatus('');
+      const saved = entries.find((e) => e.id === id);
+      setStatus(saved.actual_hours > 0 && !usableForCalibration(saved) ? t('log.scopeNext', { id }) : '');
       highlightId = id;
       const focusId = input.id;
       render();
       document.getElementById(focusId)?.focus();
     } catch (err) {
+      input.value = entry?.actual_hours ?? '';
       setStatus(`${id}: ${err.message}`, true);
       if (drawerId) el.drawerBody.querySelector('.drawer-ctl')?.insertAdjacentHTML('beforeend', `<p class="log-status is-error">${esc(err.message)}</p>`);
     }
@@ -378,6 +451,8 @@ export async function initLog({ rules, getCurrent, loadIntoForm, onChange = () =
   el.drawer.addEventListener('change', onFieldChange);
 
   const onClick = (ev) => {
+    const scopeBtn = ev.target.closest('[data-scope-save]');
+    if (scopeBtn) { saveScope(scopeBtn.dataset.scopeSave); return; }
     const drawerBtn = ev.target.closest('[data-drawer]');
     if (drawerBtn) { openDrawer(drawerBtn.dataset.drawer); return; }
     if (ev.target.closest('[data-drawer-close]')) { closeDrawer(); return; }

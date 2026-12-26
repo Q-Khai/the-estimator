@@ -61,10 +61,18 @@ test('CSV round trip keeps every field, including multi-line request text', () =
   const back = fromCsv(toCsv(samples, factorIds), factorIds);
   assert.equal(back.length, samples.length);
   for (let i = 0; i < samples.length; i++) {
-    const { split, ...expected } = samples[i];
-    const { split: _, ...actual } = back[i];
-    assert.deepEqual(actual, expected, samples[i].id);
+    assert.deepEqual(back[i], samples[i], samples[i].id);
   }
+});
+
+test('CSV round trip keeps the held-out split and the status of open requests', async () => {
+  const { withStatus } = await import('../js/log.js');
+  const open = withStatus({ ...samples[0], id: 'OPEN-1', split: null, actual_hours: null, completed: null }, 'waiting');
+  const back = fromCsv(toCsv([...samples, open], factorIds), factorIds);
+  assert.equal(back.filter((e) => e.split === 'holdout').length, samples.filter((e) => e.split === 'holdout').length);
+  assert.equal(back.at(-1).status, 'waiting');
+  assert.throws(() => fromCsv('id,estimate_hours,split\nA,10,test\n', factorIds), /Row 2: split/);
+  assert.throws(() => fromCsv('id,estimate_hours,status\nA,10,done\n', factorIds), /Row 2: status/);
 });
 
 test('CSV parser handles quotes, commas and CRLF', () => {
@@ -110,4 +118,32 @@ test('open sample requests are estimated from what each email states', async () 
   }
   // The vague email leaves most factors unknown, so most are assumptions.
   assert.ok(open.find((e) => e.id === 'MSY-01').missing_at_intake.length >= 7);
+});
+
+test('an actual 3x or more away from the estimate is flagged as a likely typo', async () => {
+  const { unusualActual } = await import('../js/log.js');
+  assert.equal(unusualActual(67, 2.5), 26.8);
+  assert.equal(unusualActual(10, 100), 10);
+  assert.equal(unusualActual(40, 30), null);
+  assert.equal(unusualActual(40, 119), null);
+  assert.equal(unusualActual(40, 120), 3);
+  assert.equal(unusualActual(40, ''), null);
+  assert.equal(unusualActual(40, -5), null);
+});
+
+test('confirming the final scope needs every factor, valid, and makes the entry usable for calibration', async () => {
+  const { withConfirmed, confirmDraft } = await import('../js/log.js');
+  const { usableForCalibration } = await import('../js/calibrate.js');
+  const rules = JSON.parse(readFileSync(new URL('../rules/rules.v2.json', import.meta.url), 'utf8'));
+  const entry = { id: 'EST-001', actual_hours: 80, stated_factors: { pages: 72, fields: null }, confirmed_factors: null };
+  const draft = confirmDraft(entry, rules);
+  assert.equal(draft.pages, 72);
+  assert.equal(draft.fields, null);
+  assert.throws(() => withConfirmed(entry, draft, rules), (e) => e.missing.includes('fields') && !e.missing.includes('pages'));
+  const full = Object.fromEntries(rules.factors.map((f) => [f.id, String(f.default)]));
+  assert.throws(() => withConfirmed(entry, { ...full, pages: '9999' }, rules), (e) => e.invalid?.[0].id === 'pages');
+  const done = withConfirmed(entry, { ...full, pages: '72' }, rules);
+  assert.equal(done.confirmed_factors.pages, 72);
+  assert.equal(typeof done.confirmed_factors.integration, 'boolean');
+  assert.equal(usableForCalibration(done), true);
 });

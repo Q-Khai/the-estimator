@@ -1,7 +1,7 @@
 // "Improve the rules" panel: measure each rules version on held-out records,
 // suggest new weights from the log, and let a person approve or discard them.
 
-import { suggestRules, evaluate, splitForCalibration } from './calibrate.js';
+import { suggestRules, evaluate, splitForCalibration, hasNewTrainingData, usableForCalibration } from './calibrate.js';
 import { trendFigure } from './trend-chart.js';
 import { variance } from './log.js';
 import { t, factorLabel, baseLabel } from './i18n.js';
@@ -20,6 +20,7 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
     trend: document.getElementById('cal-trend'),
     btn: document.getElementById('cal-suggest'),
     result: document.getElementById('cal-result'),
+    pending: document.getElementById('cal-pending'),
   };
   let proposal = null;
   let approvedMsg = '';
@@ -50,11 +51,11 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
       </tr>`;
     }).join('');
     el.versions.innerHTML = `
-      <table class="cal-table">
+      <div class="table-scroll"><table class="cal-table">
         <caption>${t('cal.caption', { n: holdout.length })}${info('help.holdout')}</caption>
         <thead><tr><th scope="col">${t('cal.colRules')}</th><th scope="col" class="num">${t('cal.colIntake')}</th><th scope="col" class="num">${t('cal.colConfirmed')}</th><th scope="col" class="num">${t('cal.colWithin')}</th><th scope="col"><span class="sr-only">${t('log.colActions')}</span></th></tr></thead>
         <tbody>${rows}</tbody>
-      </table>`;
+      </table></div>`;
   }
 
   function renderTrend() {
@@ -114,14 +115,14 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
           </table>
         </div>
         ${holdout.length ? `
-        <table class="cal-table">
+        <div class="table-scroll"><table class="cal-table">
           <caption>${t('cal.check', { n: holdout.length })}</caption>
           <thead><tr><th scope="col">${t('cal.colMae')}</th><th scope="col" class="num">${esc(base.version)}</th><th scope="col" class="num">${t('cal.colSuggested')}</th></tr></thead>
           <tbody>
             <tr><th scope="row">${t('cal.atIntake')}</th><td class="num">${pct(before.meanAbsPct)}</td><td class="num">${pct(after.meanAbsPct)}</td></tr>
             <tr><th scope="row">${t('cal.withConfirmed')}</th><td class="num">${pct(beforeC.meanAbsPct)}</td><td class="num">${pct(afterC.meanAbsPct)}</td></tr>
           </tbody>
-        </table>` : ''}
+        </table></div>` : ''}
         <p class="${better ? 'all-known' : 'notice'}">${better
           ? t('cal.better')
           : holdout.length ? t('cal.notBetter') : t('cal.noCheck')}</p>
@@ -146,6 +147,11 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
     approvedVersion = null;
     const base = getActive();
     const { train } = splitForCalibration(getEntries());
+    if (train.length && !hasNewTrainingData(base, train)) {
+      proposal = { error: t('cal.noNewData', { v: base.version, n: train.length }) };
+      renderProposal();
+      return;
+    }
     try {
       const result = suggestRules(base, train);
       const next = Math.max(...getVersions().map((r) => versionNumber(r.version))) + 1;
@@ -164,10 +170,18 @@ export function initCalibration({ getEntries, getVersions, getActive, onApprove,
     }
   });
 
+  // Completed requests that cannot teach the rules yet, because their final scope is not confirmed.
+  function renderPending() {
+    const n = getEntries().filter((e) => e.split !== 'holdout' && e.actual_hours > 0 && !usableForCalibration(e)).length;
+    el.pending.hidden = !n;
+    el.pending.textContent = n ? t('cal.pending', { n }) : '';
+  }
+
   function refresh() {
     renderTrend();
     renderVersions();
     renderGap();
+    renderPending();
   }
   refresh();
   return {

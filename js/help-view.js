@@ -27,6 +27,7 @@ function sections() {
         ['log.statDir', 'help.direction'],
         ['help.tHoldout', 'help.holdout'],
         ['help.tRulesNew', 'dash.info_rules'],
+        ['help.tScope', 'help.scope'],
         ['cal.gapTitle', 'help.gap'],
         ['cal.trendTitle', 'help.trend'],
       ],

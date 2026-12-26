@@ -3,7 +3,7 @@
 // An entry records what was estimated at intake and, once the work is done,
 // how long it really took. Comparing the two is what lets the rules improve.
 
-import { estimate } from './engine.js';
+import { estimate, validateInputs } from './engine.js';
 
 // Where a request stands. "done" is reached by recording actual hours, never set by hand.
 export const STATUSES = ['estimated', 'waiting', 'in_progress', 'done'];
@@ -55,8 +55,10 @@ export function entriesFromOpen(records, rules, plan = OPEN_PLAN) {
   });
 }
 
-export const CSV_BASE_COLUMNS = ['id', 'name', 'source', 'created', 'rules_version', 'estimate_hours',
+export const CSV_BASE_COLUMNS = ['id', 'name', 'source', 'split', 'status', 'created', 'rules_version', 'estimate_hours',
   'actual_hours', 'completed', 'missing_at_intake', 'request_text'];
+const SPLITS = ['train', 'holdout'];
+const OPEN_STATUSES = ['estimated', 'waiting', 'in_progress'];
 
 /** Turn the simulated sample records into log entries. */
 export function entriesFromSamples(records) {
@@ -123,6 +125,54 @@ export function withActual(entry, value, today) {
   return { ...entry, actual_hours: n, completed: entry.completed || today };
 }
 
+/**
+ * How many times apart an actual and its estimate are, when that looks like a typing mistake
+ * (3x or more either way). Returns the ratio, rounded to one decimal, or null if it looks plausible.
+ */
+export const UNUSUAL_RATIO = 3;
+export function unusualActual(estimateHours, value) {
+  const n = Number(value);
+  if (!(estimateHours > 0) || !Number.isFinite(n) || n <= 0) return null;
+  const ratio = Math.max(n / estimateHours, estimateHours / n);
+  return ratio >= UNUSUAL_RATIO ? Math.round(ratio * 10) / 10 : null;
+}
+
+/**
+ * Record the scope as it turned out once the work is done (the "confirmed" factors).
+ * Every factor needs a valid value: calibration fits weights on confirmed scope against actual hours.
+ * raw: { [factorId]: string | number | boolean } as read from a form. Throws an Error with
+ * .missing (factor ids with no value) or .invalid (validation errors). Returns a new entry.
+ */
+export function withConfirmed(entry, raw, rules) {
+  const values = {};
+  const missing = [];
+  for (const f of rules.factors) {
+    const v = raw[f.id];
+    if (v === null || v === undefined || v === '') { missing.push(f.id); continue; }
+    if (f.kind === 'per_unit' || f.kind === 'multiplier_per_unit') values[f.id] = Number(v);
+    else if (f.kind === 'flat_if_true') values[f.id] = v === true || v === 'true';
+    else values[f.id] = v;
+  }
+  if (missing.length) {
+    const err = new Error(`Confirm every factor before saving (missing: ${missing.join(', ')}).`);
+    err.missing = missing;
+    throw err;
+  }
+  const invalid = validateInputs(rules, values);
+  if (invalid.length) {
+    const err = new Error(invalid.map((e) => e.message).join(' '));
+    err.invalid = invalid;
+    throw err;
+  }
+  return { ...entry, confirmed_factors: values };
+}
+
+/** Starting values for the confirm-scope form: what was confirmed, else what the request stated. */
+export function confirmDraft(entry, rules) {
+  const from = entry.confirmed_factors || entry.stated_factors || {};
+  return Object.fromEntries(rules.factors.map((f) => [f.id, from[f.id] ?? null]));
+}
+
 /** Error of one entry, or null if no actual yet. Positive pct = overestimate. */
 export function variance(entry) {
   if (entry.actual_hours == null) return null;
@@ -182,7 +232,7 @@ export function toCsv(entries, factorIds) {
   const header = [...CSV_BASE_COLUMNS, ...factorIds.map((id) => `stated_${id}`), ...factorIds.map((id) => `confirmed_${id}`)];
   const lines = [header.join(',')];
   for (const e of entries) {
-    const cells = [e.id, e.name, e.source, e.created, e.rules_version, e.estimate_hours, e.actual_hours,
+    const cells = [e.id, e.name, e.source, e.split, e.status, e.created, e.rules_version, e.estimate_hours, e.actual_hours,
       e.completed, e.missing_at_intake.join(';'), e.request_text,
       ...factorIds.map((id) => e.stated_factors?.[id]),
       ...factorIds.map((id) => e.confirmed_factors?.[id])];
@@ -223,13 +273,18 @@ export function fromCsv(text, factorIds) {
       if (!factorIds.some((f) => header.includes(`${prefix}_${f}`))) return null;
       return Object.fromEntries(factorIds.map((f) => [f, parseFactorValue(at(row, `${prefix}_${f}`).trim())]));
     };
+    const split = at(row, 'split').trim();
+    if (split && !SPLITS.includes(split)) throw new Error(`Row ${line}: split must be empty, train or holdout.`);
+    const status = at(row, 'status').trim();
+    if (status && !OPEN_STATUSES.includes(status)) throw new Error(`Row ${line}: status must be empty, estimated, waiting or in_progress.`);
     const confirmed = factors('confirmed');
     const source = at(row, 'source').trim() || 'user';
     return {
       id,
       name: at(row, 'name') || id,
       source,
-      split: null,
+      split: split || null,
+      ...(status ? { status } : {}),
       created: at(row, 'created').trim() || null,
       request_text: at(row, 'request_text'),
       stated_factors: factors('stated') || {},

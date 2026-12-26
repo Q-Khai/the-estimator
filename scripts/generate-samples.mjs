@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { estimate, roundTo } from '../js/engine.js';
+import { QUESTIONS } from '../js/questions.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const rules = JSON.parse(readFileSync(join(root, 'rules', 'rules.v1.json'), 'utf8'));
@@ -118,90 +119,167 @@ function drawFactors() {
 }
 
 // ---- Writing the request email --------------------------------------------
+// The emails read like a fund manager's operations team asking a digitization team to
+// build its subscription documents as an online flow: fund strategy and structure,
+// investor paths with their own AML/KYC checklists, tax forms, side letters, signers,
+// and where the approved data should go. All names are invented.
+//
+// Calls to the main random stream (pick/sample below) are kept in the same order and
+// number as the first version of this script, so the factors and hours do not change
+// when the wording does. Extra variety (structure, timing, sign-off, data destination)
+// comes from a separate stream per record.
 const CODENAMES = ['Kestrel', 'Larkspur', 'Basalt', 'Juniper', 'Marlin', 'Quarry', 'Saffron', 'Tamarack',
   'Wren', 'Halcyon', 'Ironwood', 'Lumen', 'Meridian', 'Nimbus', 'Osprey', 'Pinnacle', 'Riverstone',
   'Sable', 'Tidewater', 'Umber', 'Vantage', 'Willow', 'Yarrow', 'Zephyr', 'Alder', 'Bramble',
   'Cobalt', 'Driftwood', 'Ember', 'Fjord'];
-const FUND_KINDS = ['growth equity fund', 'buyout fund', 'credit fund', 'real estate fund',
-  'infrastructure fund', 'venture fund', 'secondaries fund', 'feeder fund'];
+const FUND_KINDS = ['private equity buyout fund', 'growth equity fund', 'private credit fund', 'real estate fund',
+  'infrastructure fund', 'venture capital fund', 'secondaries fund', 'hedge fund'];
 const INVESTOR_TYPES = ['individuals', 'trusts', 'corporate entities', 'IRAs', 'funds of funds',
-  'ERISA plans', 'family offices', 'foundations'];
+  'ERISA plans', 'family offices', 'endowments and foundations'];
 const TAX_FORMS = ['W-9', 'W-8BEN', 'W-8BEN-E', 'W-8IMY', 'a CRS self-certification', 'W-8ECI'];
 const LANGUAGES = ['French', 'German', 'Japanese', 'Spanish'];
+const DESTINATIONS = ["our fund administrator's investor register", 'our CRM', 'our fund accounting system', 'our investor data warehouse'];
 
-const SENTENCES = {
-  pages: (v) => pick([
-    `The subscription booklet runs to about ${v} pages.`,
-    `Attached is the ${v}-page subscription document.`,
-    `The full subscription package is ${v} pages including annexes.`,
-  ]),
-  fields: (v) => pick([
-    `We count roughly ${v} fillable fields across the booklet.`,
-    `Our team thinks there are around ${v} data points investors have to complete.`,
-  ]),
-  investor_types: (v) => v === 1
-    ? 'All investors will subscribe as individuals.'
-    : `We need separate paths for ${v} investor types: ${listText(sample(INVESTOR_TYPES, v))}.`,
-  signers: (v) => v === 1
-    ? 'Each subscription needs a single signature.'
-    : pick([`Each subscription can need up to ${v} signatories.`, `Some investors will have ${v} people signing.`]),
-  tax_forms: (v) => v === 0
-    ? 'No tax forms are needed in this flow.'
-    : `Investors will need to complete ${v} tax form${v > 1 ? 's' : ''} (${listText(TAX_FORMS.slice(0, v))}).`,
-  side_letters: (v) => v === 0
-    ? 'We are not expecting any side letters.'
-    : `There ${v === 1 ? 'is 1 side letter' : `are ${v} side letters`} whose terms must be reflected.`,
-  review_rounds: (v) => pick([
-    `Please plan for ${v} review round${v > 1 ? 's' : ''} with our counsel.`,
-    `Our legal team usually does ${v} round${v > 1 ? 's' : ''} of review.`,
-  ]),
-  integration: (v) => v
-    ? "We'd like the completed data pushed to our fund administrator's system."
-    : 'No system integration is needed; a completed PDF is fine.',
-  conditional_logic: (v) => ({
-    none: 'The form is linear, with no branching.',
-    light: 'There is a little branching, mostly entity versus individual.',
-    moderate: 'A fair number of questions depend on earlier answers.',
-    heavy: 'The booklet is heavy on conditional sections: many questions only apply depending on investor type, jurisdiction and accreditation status.',
-  })[v],
-  source_quality: (v) => ({
-    final_digital: 'The documents are final, digital PDFs.',
-    scanned: 'Some of the source pages are scans of printed copies.',
-    draft: 'The documents are still in draft and counsel may revise them.',
-  })[v],
-  languages: (v) => v === 0
-    ? 'Everything is in English.'
-    : `We also need the flow in ${listText(sample(LANGUAGES, v))}.`,
-};
+function contextRandom(i) {
+  const r = mulberry32((SEED ^ ((i + 1) * 7919)) >>> 0);
+  return { r, pick: (arr) => arr[Math.floor(r() * arr.length)] };
+}
 
-function writeEmail(codename, fundKind, factors, missing) {
+function sentencesFor(ctx, info) {
+  return {
+    pages: (v) => pick([
+      `The subscription booklet runs to about ${v} pages.`,
+      `Attached is the ${v}-page subscription document, including the investor questionnaire.`,
+      `The full subscription package is ${v} pages including annexes.`,
+    ]),
+    fields: (v) => pick([
+      `We count roughly ${v} fillable fields across the booklet.`,
+      `Our team thinks there are around ${v} data points investors have to complete.`,
+    ]),
+    investor_types: (v) => v === 1
+      ? 'All investors will subscribe as individuals.'
+      : `We need separate investor paths for ${v} types: ${listText(sample(INVESTOR_TYPES, v))}, each with its own AML/KYC checklist.`,
+    signers: (v) => v === 1
+      ? 'Each subscription needs a single signature.'
+      : pick([`Each subscription can need up to ${v} signatories.`, `Some investors will have ${v} people signing, for example joint investors or an authorized signatory.`]),
+    tax_forms: (v) => v === 0
+      ? 'No tax forms are needed in this flow.'
+      : `Investors will need to complete ${v} tax form${v > 1 ? 's' : ''} (${listText(TAX_FORMS.slice(0, v))}).`,
+    side_letters: (v) => v === 0
+      ? 'We are not expecting any side letters.'
+      : `There ${v === 1 ? 'is 1 side letter' : `are ${v} side letters`} whose terms must be reflected for the investors they cover.`,
+    review_rounds: (v) => pick([
+      `Please plan for ${v} review round${v > 1 ? 's' : ''} with our counsel and IR team.`,
+      `Our legal team usually does ${v} round${v > 1 ? 's' : ''} of review before we go live.`,
+    ]),
+    integration: (v) => {
+      if (!v) return ctx.pick(['No integration is needed; a completed, signed PDF is enough for us.',
+        'No system integration is needed; a completed PDF is fine.']);
+      info.destination = ctx.pick(DESTINATIONS);
+      return `Once a subscription is approved, the data should sync to ${info.destination}.`;
+    },
+    conditional_logic: (v) => ({
+      none: 'The form is linear, with no branching.',
+      light: 'There is a little branching, mostly entity versus individual.',
+      moderate: 'A fair number of questions depend on earlier answers.',
+      heavy: 'The booklet is heavy on conditional sections: many questions only apply depending on investor type, jurisdiction and accredited investor or qualified purchaser status.',
+    })[v],
+    source_quality: (v) => ({
+      final_digital: 'The documents are final, digital PDFs.',
+      scanned: 'Some of the source pages are scans of printed copies.',
+      draft: 'The documents are still in draft and counsel may revise them before launch.',
+    })[v],
+    languages: (v) => {
+      if (v === 0) return 'Everything is in English.';
+      info.languages = sample(LANGUAGES, v);
+      return `Some investors need the flow in ${listText(info.languages)}.`;
+    },
+  };
+}
+
+function structureSentence(ctx, fundKind) {
+  if (fundKind === 'hedge fund') return 'It is an open-ended fund with monthly subscriptions, so returning investors will use the flow again.';
+  return ctx.pick([
+    'The fund has a main vehicle and a parallel vehicle; both use the same booklet.',
+    'It is a closed-end fund with a first close and up to two further closes.',
+    'Some investors will come in through a feeder vehicle that uses the same booklet.',
+    'Returning investors from our previous fund will subscribe again, so their data should carry over where possible.',
+  ]) + ' ' + ctx.pick([
+    'We are targeting a first close in about ten weeks.',
+    'Our first close is planned for next quarter.',
+    'The data room opens next month and we want subscriptions to open soon after.',
+  ]);
+}
+
+function writeEmail(i, codename, fundKind, factors, missing) {
+  const ctx = contextRandom(i);
+  const info = {};
+  const SENTENCES = sentencesFor(ctx, info);
   const order = ['pages', 'investor_types', 'fields', 'conditional_logic', 'signers', 'tax_forms',
     'side_letters', 'source_quality', 'languages', 'integration', 'review_rounds'];
-  const body = order.filter((id) => !missing.includes(id)).map((id) => SENTENCES[id](factors[id]));
+  const evidence = {};
+  const body = order.filter((id) => !missing.includes(id)).map((id) => (evidence[id] = SENTENCES[id](factors[id])));
   const opener = pick([
-    `Hi team, we are launching Project ${codename}, a ${fundKind}, and would like you to digitize the subscription documents.`,
-    `Hello, we are preparing the subscription package for Project ${codename} (${fundKind}) and need it set up as an online flow.`,
+    `Hi team, we are opening subscriptions for Project ${codename}, our new ${fundKind}, and would like the subscription documents digitized.`,
+    `Hello, we are preparing investor onboarding for Project ${codename} (${fundKind}) and need the subscription booklet built as a guided online flow.`,
     `Hi, could you scope the digitization of the subscription documents for Project ${codename}, our new ${fundKind}?`,
   ]);
   const closer = pick([
-    'Can you tell us how long this will take?',
-    'Please let us know your estimate and timeline.',
-    'We would like to go live soon, so an estimate this week would help.',
+    'Can you tell us how long the build will take?',
+    'Please let us know your estimate and the timeline to go live.',
+    'We would like investors in the flow soon, so an estimate this week would help.',
   ]);
-  return `${opener}\n\n${body.join(' ')}\n\n${closer}\n\nOperations team, Project ${codename} (fictional)`;
+  const team = ctx.pick(['Fund operations', 'Investor relations', 'Capital markets team']);
+  const text = `${opener} ${structureSentence(ctx, fundKind)}\n\n${body.join(' ')}\n\n${closer}\n\n${team}, Project ${codename} (fictional)`;
+  return { text, evidence, info };
+}
+
+// ---- Pre-generated readings for the samples ---------------------------------
+// The same output format as the in-app AI reader: each stated factor quotes the
+// sentence that states it; each factor the email leaves out stays empty and becomes
+// a question for the client.
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+function summaryFor(codename, fundKind, stated, info) {
+  const pages = stated.pages ? `${stated.pages}-page subscription booklet` : 'subscription documents';
+  const extras = [];
+  if (stated.investor_types > 1) extras.push(`${NUMBER_WORDS[stated.investor_types] || stated.investor_types} investor paths`);
+  if (stated.side_letters > 0) extras.push(`${NUMBER_WORDS[stated.side_letters] || stated.side_letters} side letter${stated.side_letters > 1 ? 's' : ''}`);
+  if (info.languages) extras.push(info.languages.length > 1 ? `${listText(info.languages)} versions` : `a ${info.languages[0]} version`);
+  if (stated.integration === true) extras.push(`data synced to ${info.destination.replace(/^our /, 'its ')}`);
+  const tail = extras.length ? `, with ${listText(extras)}` : '';
+  const draft = stated.source_quality === 'draft' ? ' The documents are still drafts.' : '';
+  const article = /^[aeiou]/i.test(fundKind) ? "an" : "a";
+  return `Project ${codename}, ${article} ${fundKind}, wants its ${pages} digitized as an online flow${tail}.${draft}`;
+}
+
+function readingFor(codename, fundKind, stated, written) {
+  const factors = {};
+  const questions = [];
+  for (const id of Object.keys(stated)) {
+    if (stated[id] === null) {
+      factors[id] = { value: null, evidence: null };
+      questions.push({ factor: id, question: QUESTIONS[id] });
+    } else {
+      factors[id] = { value: stated[id], evidence: written.evidence[id] };
+    }
+  }
+  return { summary: summaryFor(codename, fundKind, stated, written.info), factors, questions };
 }
 
 // ---- Build the log ---------------------------------------------------------
 function isoDate(d) { return d.toISOString().slice(0, 10); }
 
 const records = [];
+const readings = {};
 let received = new Date(Date.UTC(2026, 5, 1)); // 1 Jun 2026
 for (let i = 0; i < COUNT; i++) {
   const factors = drawFactors();
   const missingCount = weighted([[0, 3], [1, 4], [2, 3], [3, 1]]);
   const missing = sample(Object.keys(factors), missingCount);
   const codename = CODENAMES[i];
-  const requestText = writeEmail(codename, pick(FUND_KINDS), factors, missing);
+  const fundKind = pick(FUND_KINDS);
+  const written = writeEmail(i, codename, fundKind, factors, missing);
+  const requestText = written.text;
 
   const stated = Object.fromEntries(Object.entries(factors).map(([k, v]) => [k, missing.includes(k) ? null : v]));
   const est = estimate(rules, stated);
@@ -211,8 +289,10 @@ for (let i = 0; i < COUNT; i++) {
   received = new Date(received.getTime() + int(4, 8) * 86400000);
   const completed = new Date(received.getTime() + int(10, 30) * 86400000);
 
+  const id = `REQ-${String(i + 1).padStart(3, '0')}`;
+  readings[id] = readingFor(codename, fundKind, stated, written);
   records.push({
-    id: `REQ-${String(i + 1).padStart(3, '0')}`,
+    id,
     codename: `Project ${codename}`,
     received: isoDate(received),
     completed: isoDate(completed),
@@ -237,6 +317,14 @@ const out = {
 
 mkdirSync(join(root, 'data'), { recursive: true });
 writeFileSync(join(root, 'data', 'samples.json'), JSON.stringify(out, null, 2) + '\n');
+
+// Readings: replace the sample entries and keep the hand-written ones (messy emails).
+const readingsPath = join(root, 'data', 'readings.json');
+const readingsFile = JSON.parse(readFileSync(readingsPath, 'utf8'));
+const kept = Object.fromEntries(Object.entries(readingsFile.readings).filter(([k]) => !k.startsWith('REQ-')));
+readingsFile.source = 'Pre-generated by Claude (Claude Code, during development) in the same output format as the in-app AI reader (readingSchema in js/ai-reader.js). The readings of the 30 template samples are written by scripts/generate-samples.mjs together with the emails: each quote is the sentence that states the factor, so they match by construction. The five messy emails were read from the text alone. Not produced by the app calling the API, so the live reader can differ.';
+readingsFile.readings = { ...readings, ...kept };
+writeFileSync(readingsPath, JSON.stringify(readingsFile, null, 2) + '\n');
 
 // Summary for the person running the script.
 const err = records.map((r) => (r.estimate.hours - r.actual_hours) / r.actual_hours);

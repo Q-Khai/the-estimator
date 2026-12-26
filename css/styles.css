@@ -197,23 +197,25 @@ em { font-style: normal; font-weight: 600; }
 .view-workspace[data-step-current="1"] [data-step]:not([data-step~="1"]),
 .view-workspace[data-step-current="2"] [data-step]:not([data-step~="2"]),
 .view-workspace[data-step-current="3"] [data-step]:not([data-step~="3"]),
-.view-workspace[data-step-current="4"] [data-step]:not([data-step~="4"]) { display: none; }
-.view-workspace[data-step-current="3"] .pane-input,
-.view-workspace[data-step-current="4"] .pane-input { display: none; }
-.view-workspace[data-step-current="3"] {
+.view-workspace[data-step-current="3"] .pane-input { display: none; }
+/* Step 2: the AI reading and the factors on the left, the live estimate on the right. */
+.view-workspace[data-step-current="2"] {
   grid-template-columns: minmax(0, 1fr) 360px;
-  grid-template-areas: "head head" "steps steps" "factors estimate" "bar bar";
+  grid-template-areas: "head head" "steps steps" "input estimate" "factors estimate" "bar bar";
   max-width: 1240px;
 }
-.view-workspace[data-step-current="4"] {
+.view-workspace[data-step-current="2"] .pane-input { grid-area: input; }
+.view-workspace[data-step-current="2"] .pane-estimate { grid-area: estimate; align-self: start; }
+/* Step 3: the estimate sheet next to what happens next. */
+.view-workspace[data-step-current="3"] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas: "head head" "steps steps" "estimate next" "bar bar";
   max-width: 1240px;
 }
-.view-workspace[data-step-current="4"] .pane-estimate { position: static; max-height: none; overflow: visible; }
+.view-workspace[data-step-current="3"] .pane-estimate { position: static; max-height: none; overflow: visible; }
 
 /* Stepper */
-.stepper ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stepper ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .stepper button {
   width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
   padding: 10px 12px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: var(--radius-sm);
@@ -474,6 +476,37 @@ input[type="text"] { margin-bottom: 12px; }
 
 .formula { font-size: 12px; margin: 6px 0 14px; }
 
+/* Estimate sheet: shown in step 3 only, in place of the big total. */
+.sheet { display: none; }
+.view-workspace[data-step-current="3"] .sheet { display: block; margin-bottom: 18px; }
+.view-workspace[data-step-current="3"] .estimate-panel .total,
+.view-workspace[data-step-current="3"] .estimate-panel .formula { display: none; }
+.sheet-kicker { margin: 0; font-size: 11.5px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.sheet-name { margin: 2px 0 0; font-size: 18px; line-height: 1.3; }
+.sheet-meta { margin: 2px 0 14px; font-size: 12.5px; }
+.sheet-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.sheet-kpi { display: grid; align-content: start; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.sheet-kpi .k-val { font-size: 22px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--ink); }
+.sheet-kpi .k-lab { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.sheet-kpi.is-main { background: var(--accent-soft); border-color: var(--accent-line); }
+.sheet-kpi.is-main .k-val { font-size: 30px; color: var(--accent); }
+.sheet-kpi.is-warn .k-val { color: #b3700a; }
+.sheet-sub { margin: 0 0 8px; font-size: 13px; font-weight: 650; }
+.sheet-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sheet-bars li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: 10px; font-size: 12.5px; }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.bar-track { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
+.bar-val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sheet-bars li.is-assumed .bar-fill { background: #e0a43a; }
+.sheet-bars li.is-assumed .bar-label { color: #8a5a06; }
+.sheet-bars li.is-uplift .bar-fill { background: repeating-linear-gradient(135deg, var(--accent) 0 6px, var(--accent-line) 6px 10px); }
+.sheet-legend { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12px; }
+.legend-swatch { width: 12px; height: 8px; border-radius: 2px; background: #e0a43a; flex: none; }
+@media (max-width: 640px) {
+  .sheet-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sheet-bars li { grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) 3.8rem; }
+}
 .breakdown { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 12.5px; }
 .breakdown caption { text-align: left; font-weight: 600; font-size: 11.5px; color: var(--muted); padding-bottom: 4px; }
 .breakdown th, .breakdown td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
@@ -542,7 +575,8 @@ input[type="text"] { margin-bottom: 12px; }
 .log-status.is-error { color: var(--error); }
 .log-status.is-ok { color: var(--ok); }
 
-.table-scroll { overflow-x: auto; }
+/* position: relative keeps absolutely placed screen-reader labels inside the scroll box, so they cannot widen the page */
+.table-scroll { overflow-x: auto; position: relative; }
 .log-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .log-table th, .log-table td { padding: 7px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .log-table th:first-child, .log-table td:first-child { padding-left: 16px; }
@@ -606,7 +640,7 @@ input[type="text"] { margin-bottom: 12px; }
 .trend-line circle { fill: var(--surface); stroke: #9a9ca6; stroke-width: 1.75; }
 .trend-line.is-active path { stroke: var(--accent); stroke-width: 2.25; stroke-dasharray: none; }
 .trend-line.is-active circle { stroke: var(--accent); fill: var(--accent); }
-.trend-scroll { overflow-x: auto; }
+.trend-scroll { overflow-x: auto; position: relative; }
 @media (max-width: 640px) { .trend svg { min-width: 560px; } }
 .trend figcaption { margin: 6px -14px 0; }
 
@@ -818,6 +852,17 @@ body.has-drawer { overflow: hidden; }
 .kv dt { font-size: 11.5px; color: var(--muted); }
 .kv dd { margin: 2px 0 0; font-size: 15px; font-weight: 650; }
 .kv dd .muted { font-size: 12.5px; font-weight: 500; }
+.scope-note { margin: -4px 0 12px; font-size: 12.5px; }
+.scope-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-bottom: 10px; }
+.scope-field label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.scope-field input, .scope-field select { width: 100%; margin: 0; min-height: 32px; font-size: 13px; }
+.scope-tag { font-size: 11px; font-weight: 500; color: #b3700a; }
+.scope-field.was-unknown input, .scope-field.was-unknown select { border-color: #e7b45a; background: var(--warn-soft); }
+.scope-field.has-error input, .scope-field.has-error select { border-color: var(--error); box-shadow: 0 0 0 2px rgb(196 50 50 / 0.15); }
+.scope-error:empty { display: none; }
+.scope-ok { margin-left: 10px; font-size: 12.5px; color: var(--ok); font-weight: 600; }
+#cal-pending { margin: 12px 0 0; }
+@media (max-width: 480px) { .scope-grid { grid-template-columns: minmax(0, 1fr); } }
 .drawer-text { max-height: 260px; overflow-y: auto; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: var(--ink-2); }
 .drawer-foot { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--surface); }
 .drawer-foot .ico { width: 16px; height: 16px; }
@@ -838,7 +883,7 @@ body.has-drawer { overflow: hidden; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
-  .view-workspace[data-step-current="4"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "steps" "next" "estimate" "bar"; }
+  .view-workspace[data-step-current="3"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "steps" "estimate" "next" "bar"; }
   .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1320px) { .dash-columns { grid-template-columns: minmax(0, 1fr); } }
@@ -867,9 +912,9 @@ body.has-drawer { overflow: hidden; }
   .top-search input[type="search"] { width: 100%; }
   .drawer { width: 100%; }
   .help-btn span { display: none; }
-  .view-workspace[data-step-current="3"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "steps" "factors" "estimate" "bar"; }
+  .view-workspace[data-step-current="2"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "steps" "input" "factors" "estimate" "bar"; }
   .pane-estimate { grid-row: auto; position: static; max-height: none; overflow: visible; }
-  .stepper ol { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .stepper ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .stepper button { flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px; }
   .step-text span { display: none; }
   .kpi-grid-3 { grid-template-columns: minmax(0, 1fr); }

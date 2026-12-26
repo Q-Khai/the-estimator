@@ -52,15 +52,14 @@
         <header class="page-head ws-head">
           <div>
             <h2 data-i18n="ws.title">Estimate a request</h2>
-            <p class="muted" data-i18n="ws.subtitle">Four steps. Go back to any step at any time.</p>
+            <p class="muted" data-i18n="ws.subtitle">Three steps. Go back to any step at any time.</p>
           </div>
         </header>
         <nav class="stepper" aria-label="Steps">
           <ol>
             <li><button type="button" data-step-go="1"><span class="step-num">1</span><span class="step-text"><strong data-i18n="ws.s1">Add the request</strong><span data-i18n="ws.s1Hint">Email text or files</span></span></button></li>
-            <li><button type="button" data-step-go="2"><span class="step-num">2</span><span class="step-text"><strong data-i18n="ws.s2">AI reads it</strong><span data-i18n="ws.s2Hint">Factors with quotes</span></span></button></li>
-            <li><button type="button" data-step-go="3"><span class="step-num">3</span><span class="step-text"><strong data-i18n="ws.s3">Check and estimate</strong><span data-i18n="ws.s3Hint">Fix factors, see hours</span></span></button></li>
-            <li><button type="button" data-step-go="4"><span class="step-num">4</span><span class="step-text"><strong data-i18n="ws.s4">Save and follow up</strong><span data-i18n="ws.s4Hint">Questions, Requests</span></span></button></li>
+            <li><button type="button" data-step-go="2"><span class="step-num">2</span><span class="step-text"><strong data-i18n="ws.s2">Read and check</strong><span data-i18n="ws.s2Hint">AI reading, factors, live hours</span></span></button></li>
+            <li><button type="button" data-step-go="3"><span class="step-num">3</span><span class="step-text"><strong data-i18n="ws.s3">Result and save</strong><span data-i18n="ws.s3Hint">Estimate sheet, questions</span></span></button></li>
           </ol>
         </nav>
         <div class="pane pane-input">
@@ -118,7 +117,7 @@
           </section>
         </div>
 
-        <div class="pane pane-factors" data-step="3">
+        <div class="pane pane-factors" data-step="2">
           <section class="panel" aria-labelledby="factors-title">
             <header class="panel-head">
               <h2 id="factors-title" data-i18n="f.title">Scope factors</h2>
@@ -131,7 +130,7 @@
           </section>
         </div>
 
-        <aside class="pane pane-estimate" data-step="3 4">
+        <aside class="pane pane-estimate" data-step="2 3">
           <section class="panel estimate-panel" aria-labelledby="estimate-title" aria-live="polite">
             <header class="panel-head">
               <h2 id="estimate-title" data-i18n="est.title">Estimate</h2>
@@ -150,7 +149,7 @@
             </div>
           </section>
         </aside>
-        <div class="pane pane-next" data-step="4">
+        <div class="pane pane-next" data-step="3">
           <section class="panel" aria-labelledby="next-title">
             <header class="panel-head"><h2 id="next-title" data-i18n="ws.nextTitle">What happens next</h2></header>
             <div class="panel-body" id="next-body"></div>
@@ -232,6 +231,7 @@
             <div id="cal-trend"></div>
             <div id="cal-versions"></div>
             <div id="cal-gap"></div>
+            <p class="notice" id="cal-pending" hidden></p>
             <div class="cal-actions">
               <button type="button" id="cal-suggest" class="btn btn-primary" data-i18n="cal.suggest">Suggest updated rules from the log</button>
               <p class="muted cal-hint" data-i18n="cal.hint">Starts from the active rules. Fits only on completed entries with confirmed scope, never on held-out records.</p>

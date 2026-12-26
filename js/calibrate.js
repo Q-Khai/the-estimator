@@ -231,6 +231,18 @@ export function evaluate(rules, entries, basis = 'intake') {
   };
 }
 
+/**
+ * True when the log holds completed entries the rules were not fitted on yet.
+ * Refitting on the same entries again only drifts the weights further and keeps
+ * reusing the held-out records to pick a winner, so the app refuses it.
+ */
+export function hasNewTrainingData(rules, train) {
+  const fitted = rules?.calibration?.trained_on;
+  if (!Array.isArray(fitted)) return train.length > 0;
+  const seen = new Set(fitted);
+  return train.some((e) => !seen.has(e.id));
+}
+
 /** Split log entries into the set used to fit and the held-out set used to check. */
 export function splitForCalibration(entries) {
   return {

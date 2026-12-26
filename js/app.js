@@ -204,6 +204,7 @@ function renderEstimate() {
   const result = estimate(rules, inputs);
   lastInputs = inputs;
   lastResult = result;
+  syncSaved();
   document.getElementById('save-btn').disabled = !result.ok;
   let changed = false;
   if (result.ok) {
@@ -263,6 +264,7 @@ function renderEstimate() {
     ? `<span class="delta ${lastDelta > 0 ? 'delta-up' : 'delta-down'}">${escapeHtml(t('est.delta', { sign: lastDelta > 0 ? '+' : '−', h: Number(Math.abs(lastDelta).toFixed(2)) }))}</span>`
     : '';
   output.innerHTML = `
+    ${estimateSheet(result)}
     <div class="total${changed ? ' is-changed' : ''}">
       <span class="total-value">${result.total}</span><span class="total-unit">${t('est.hours')}</span>${info('help.total')}${delta}
     </div>
@@ -278,6 +280,43 @@ function renderEstimate() {
       <tfoot><tr><th scope="row">${t('est.combined')}</th><td>x${Number(result.combinedMultiplier.toFixed(3))}</td></tr></tfoot>
     </table>
     ${assumptionList}`;
+}
+
+// The result as the client-facing summary shown in step 3: hours, days, how much of the
+// scope is known, and where the hours come from (base lines plus the complexity uplift).
+const HOURS_PER_DAY = 8;
+function estimateSheet(result) {
+  const name = document.getElementById('request-name').value.trim() || t('est.sheetUntitled');
+  const stated = rules.factors.length - result.assumptions.length;
+  const uplift = Math.max(0, result.total - result.subtotal);
+  const rows = result.lines
+    .filter((l) => l.hours > 0)
+    .sort((x, y) => y.hours - x.hours)
+    .map((l) => ({ label: lineLabel(l), hours: l.hours, assumed: l.assumed }));
+  if (uplift > 0) rows.push({ label: t('est.sheetComplexity', { m: Number(result.combinedMultiplier.toFixed(2)) }), hours: uplift, uplift: true });
+  const bars = rows.map((r) => {
+    const pct = Math.max(0.6, (r.hours / result.total) * 100);
+    return `<li class="${r.assumed ? 'is-assumed' : ''}${r.uplift ? ' is-uplift' : ''}">
+      <span class="bar-label">${escapeHtml(r.label)}</span>
+      <span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:${pct.toFixed(1)}%"></span></span>
+      <span class="bar-val">${fmtHours(Number(r.hours.toFixed(1)))}</span>
+    </li>`;
+  }).join('');
+  const date = new Date().toISOString().slice(0, 10);
+  return `<div class="sheet">
+    <p class="sheet-kicker">${t('est.sheetKicker')}</p>
+    <h3 class="sheet-name">${escapeHtml(name)}</h3>
+    <p class="muted sheet-meta">${escapeHtml(t('est.sheetMeta', { v: rules.version, date }))}</p>
+    <div class="sheet-kpis">
+      <div class="sheet-kpi is-main"><span class="k-val">${result.total}</span><span class="k-lab">${t('est.hours')}</span></div>
+      <div class="sheet-kpi"><span class="k-val">≈ ${Math.ceil(result.total / HOURS_PER_DAY)}</span><span class="k-lab">${t('est.sheetDays')}</span></div>
+      <div class="sheet-kpi${stated < rules.factors.length ? ' is-warn' : ''}"><span class="k-val">${stated}/${rules.factors.length}</span><span class="k-lab">${t('est.sheetStated')}</span></div>
+      <div class="sheet-kpi"><span class="k-val">${result.assumptions.length}</span><span class="k-lab">${t('est.sheetQuestions')}</span></div>
+    </div>
+    <h4 class="sheet-sub">${t('est.sheetWhere')}</h4>
+    <ul class="sheet-bars">${bars}</ul>
+    ${result.assumptions.length ? `<p class="muted sheet-legend"><span class="legend-swatch" aria-hidden="true"></span>${t('est.sheetLegend')}</p>` : ''}
+  </div>`;
 }
 
 async function fetchJson(url) {
@@ -332,12 +371,30 @@ function setActiveRules(version) {
   dashboard?.refresh();
 }
 
+// What was last saved, so the same estimate is not saved twice.
+let savedKey = null;
+const currentKey = () => JSON.stringify([
+  document.getElementById('request-name').value,
+  document.getElementById('request-text').value,
+  lastInputs,
+  rules?.version,
+]);
+// Once the request or a factor changes after saving, saving again makes a new entry.
+function syncSaved() {
+  if (savedKey && savedKey !== currentKey()) {
+    savedKey = null;
+    savedEntryId = null;
+    renderNext();
+  }
+}
+
 function getCurrent() {
   return {
     name: document.getElementById('request-name').value,
     requestText: document.getElementById('request-text').value,
     inputs: lastInputs,
     result: lastResult,
+    savedId: savedKey && savedKey === currentKey() ? savedEntryId : null,
   };
 }
 
@@ -353,16 +410,20 @@ function applyInputs(inputs) {
     if (!unknown) form.querySelector(`[name="${f.id}"]`).value = String(value);
   }
   syncDisabled();
+  prevTotal = null;
+  lastDelta = 0;
   renderEstimate();
-  setStep(3);
+  // The factors sit under the reading on the same step: bring them into view.
+  document.getElementById('factors-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // Put a logged request back into the form, so it can be reviewed or re-estimated.
 function loadIntoForm(entry) {
   sources = {};
   savedEntryId = null;
+  savedKey = null;
   showView('workspace', true);
-  setStep(3);
+  setStep(2);
   document.getElementById('request-name').value = entry.name || '';
   document.getElementById('request-text').value = entry.request_text || '';
   renderForm();
@@ -376,13 +437,13 @@ function loadIntoForm(entry) {
   renderEstimate();
 }
 
-// ---- Estimate steps: 1 request, 2 AI reading, 3 check and estimate, 4 save and follow up ----
+// ---- Estimate steps: 1 request, 2 read and check (AI reading, factors, live hours), 3 result and save ----
 let step = 1;
 let savedEntryId = null;
-const STEP_NEXT = { 1: 'ws.next1', 2: 'ws.next2', 3: 'ws.next3' };
+const STEP_NEXT = { 1: 'ws.next1', 2: 'ws.next2' };
 
 function setStep(n) {
-  step = Math.min(4, Math.max(1, n));
+  step = Math.min(3, Math.max(1, n));
   renderStep();
   window.scrollTo(0, 0);
 }
@@ -397,9 +458,9 @@ function renderStep() {
     else btn.removeAttribute('aria-current');
   }
   document.getElementById('step-back').hidden = step === 1;
-  document.getElementById('step-skip').hidden = step > 2;
+  document.getElementById('step-skip').hidden = true; // step 2 shows the factors next to the AI reading
   const next = document.getElementById('step-next');
-  next.hidden = step === 4;
+  next.hidden = step === 3;
   if (STEP_NEXT[step]) next.textContent = t(STEP_NEXT[step]);
   renderNext();
 }
@@ -435,6 +496,7 @@ function renderNext() {
 function newEstimate() {
   sources = {};
   savedEntryId = null;
+  savedKey = null;
   prevTotal = null;
   lastDelta = 0;
   document.getElementById('request-name').value = '';
@@ -484,7 +546,7 @@ async function init() {
   renderStep();
   document.getElementById('step-back').addEventListener('click', () => setStep(step - 1));
   document.getElementById('step-next').addEventListener('click', () => setStep(step + 1));
-  document.getElementById('step-skip').addEventListener('click', () => setStep(3));
+  document.getElementById('step-skip').addEventListener('click', () => setStep(2));
   for (const btn of document.querySelectorAll('[data-step-go]')) btn.addEventListener('click', () => setStep(Number(btn.dataset.stepGo)));
   document.getElementById('top-new').addEventListener('click', newEstimate);
   help = initHelp();
@@ -542,6 +604,7 @@ async function init() {
   for (const id of ['request-text', 'request-name']) {
     document.getElementById(id).addEventListener('input', () => {
       document.getElementById('save-status').textContent = '';
+      syncSaved();
     });
   }
 
@@ -565,7 +628,7 @@ async function init() {
     getCurrent,
     loadIntoForm,
     onChange: (entries) => { calibration?.refresh(); dashboard?.refresh(); renderOpenCount(entries); },
-    onSaved: (entry) => { savedEntryId = entry.id; setStep(4); },
+    onSaved: (entry) => { savedEntryId = entry.id; savedKey = currentKey(); setStep(3); },
   });
   calibration = initCalibration({
     getEntries: log.getEntries,
