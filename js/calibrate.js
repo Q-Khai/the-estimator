@@ -238,3 +238,29 @@ export function splitForCalibration(entries) {
     holdout: entries.filter((e) => e.split === 'holdout' && e.actual_hours > 0),
   };
 }
+
+/**
+ * Accuracy over time: completed entries grouped by the month they were received,
+ * each month re-estimated with every rules version from what was known at intake.
+ * Returns the months, one series per version, and the first month that holds
+ * held-out records (never used to fit any version).
+ */
+export function accuracyTrend(versions, entries, basis = 'intake') {
+  const done = entries.filter((e) => e.actual_hours > 0 && e.created);
+  const byMonth = new Map();
+  for (const e of done) {
+    const m = String(e.created).slice(0, 7);
+    if (!byMonth.has(m)) byMonth.set(m, []);
+    byMonth.get(m).push(e);
+  }
+  const months = [...byMonth.keys()].sort();
+  const series = versions.map((rules) => ({
+    version: rules.version,
+    points: months.map((month) => {
+      const r = evaluate(rules, byMonth.get(month), basis);
+      return { month, mae: r.count ? r.meanAbsPct : null, count: r.count || 0 };
+    }),
+  }));
+  const holdoutMonths = done.filter((e) => e.split === 'holdout').map((e) => String(e.created).slice(0, 7)).sort();
+  return { months, series, holdoutFrom: holdoutMonths[0] || null };
+}

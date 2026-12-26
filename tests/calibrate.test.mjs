@@ -77,3 +77,24 @@ test('evaluate reports intake vs confirmed error separately', () => {
   assert.ok(Math.abs(evaluate(v1, [e]).meanSignedPct - expected) < 1e-12);
   assert.deepEqual(evaluate(v1, []), { count: 0 });
 });
+
+test('accuracy trend groups completed entries by month and scores each version', async () => {
+  const { accuracyTrend } = await import('../js/calibrate.js');
+  const trend = accuracyTrend([v1], entries);
+  assert.deepEqual(trend.months, ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+  assert.equal(trend.holdoutFrom, '2026-10');
+  assert.equal(trend.series.length, 1);
+  const counted = trend.series[0].points.reduce((s, p) => s + p.count, 0);
+  assert.equal(counted, 30);
+  // October alone matches evaluating October's records directly.
+  const oct = entries.filter((e) => e.created.startsWith('2026-10'));
+  assert.equal(trend.series[0].points[4].mae, evaluate(v1, oct).meanAbsPct);
+});
+
+test('accuracy trend skips entries without actual hours', async () => {
+  const { accuracyTrend } = await import('../js/calibrate.js');
+  const open = entries.map((e) => ({ ...e, actual_hours: null }));
+  const trend = accuracyTrend([v1], open);
+  assert.deepEqual(trend.months, []);
+  assert.equal(trend.holdoutFrom, null);
+});
