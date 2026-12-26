@@ -175,6 +175,14 @@ export async function initAiReader({ getRules, applyInputs }) {
 
   syncButtons();
   return {
+    // new request: forget the reading and the chosen sample
+    clear() {
+      current = null;
+      select.value = '';
+      render();
+      setStatus(null);
+      syncButtons();
+    },
     // language changed: redraw labels and the current reading
     rerender() {
       fillSelect();

@@ -3,6 +3,58 @@
 // An entry records what was estimated at intake and, once the work is done,
 // how long it really took. Comparing the two is what lets the rules improve.
 
+import { estimate } from './engine.js';
+
+// Where a request stands. "done" is reached by recording actual hours, never set by hand.
+export const STATUSES = ['estimated', 'waiting', 'in_progress', 'done'];
+
+/** Status of an entry: done once it has actual hours, otherwise the stored status. */
+export function statusOf(entry) {
+  if (entry.actual_hours > 0) return 'done';
+  return ['estimated', 'waiting', 'in_progress'].includes(entry.status) ? entry.status : 'estimated';
+}
+
+/** Move an open entry to another status. Returns a new entry. */
+export function withStatus(entry, status) {
+  if (!['estimated', 'waiting', 'in_progress'].includes(status)) {
+    throw new Error('Status must be estimated, waiting or in_progress. Done is set by entering actual hours.');
+  }
+  return { ...entry, status };
+}
+
+// Simulated requests still in flight, so the pipeline is not empty on first open.
+// They reuse the messy sample emails; their factors are what each email states.
+export const OPEN_PLAN = {
+  'MSY-01': { status: 'waiting', created: '2026-12-14' },
+  'MSY-02': { status: 'waiting', created: '2026-12-16' },
+  'MSY-03': { status: 'estimated', created: '2026-12-21' },
+  'MSY-04': { status: 'in_progress', created: '2026-12-10' },
+  'MSY-05': { status: 'estimated', created: '2026-12-22' },
+};
+
+/** Turn the messy sample emails into open log entries, estimated with the given rules. */
+export function entriesFromOpen(records, rules, plan = OPEN_PLAN) {
+  return records.filter((r) => plan[r.id]).map((r) => {
+    const result = estimate(rules, r.expected);
+    return {
+      id: r.id,
+      name: r.codename,
+      source: 'sample',
+      split: null,
+      status: plan[r.id].status,
+      created: plan[r.id].created,
+      request_text: r.request_text,
+      stated_factors: { ...r.expected },
+      confirmed_factors: null,
+      missing_at_intake: result.ok ? result.assumptions.map((a) => a.id) : [],
+      rules_version: rules.version,
+      estimate_hours: result.ok ? result.total : null,
+      actual_hours: null,
+      completed: null,
+    };
+  });
+}
+
 export const CSV_BASE_COLUMNS = ['id', 'name', 'source', 'created', 'rules_version', 'estimate_hours',
   'actual_hours', 'completed', 'missing_at_intake', 'request_text'];
 
@@ -51,6 +103,7 @@ export function makeEntry({ entries, name, requestText, inputs, result, today })
     estimate_hours: result.total,
     actual_hours: null,
     completed: null,
+    status: 'estimated',
   };
 }
 

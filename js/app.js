@@ -1,8 +1,13 @@
 import { estimate } from './engine.js';
+import { statusOf } from './log.js';
 import { initLog } from './log-view.js';
 import { initCalibration } from './calibrate-view.js';
 import { questionsFor, questionsEmail } from './questions.js';
 import { initAiReader } from './ai-view.js';
+import { initFiles } from './file-view.js';
+import { initDashboard } from './dashboard-view.js';
+import { initHelp } from './help-view.js';
+import { info } from './info.js';
 import { t, applyStatic, setLang, onLangChange, factorLabel, factorHelp, optionLabel, unitName, baseLabel } from './i18n.js';
 
 const RULES_INDEX_URL = 'rules/index.json';
@@ -164,7 +169,15 @@ function lineDetail(line) {
 }
 
 // Redraw everything that has text, keeping what the user has entered.
+let fileView = null;
+let dashboard = null;
+let help = null;
 function rerenderForLanguage() {
+  help?.rerender();
+  fileView?.rerender();
+  dashboard?.refresh();
+  renderStep();
+  renderCrumb();
   if (!rules) return;
   const saved = rules.factors.map((f) => ({
     id: f.id,
@@ -234,11 +247,11 @@ function renderEstimate() {
   lastQuestions = questionsFor(result.assumptions);
   const assumptionList = assumedCount
     ? `<div class="assumptions">
-        <h3>${t('est.assumptions', { n: assumedCount })}</h3>
+        <h3>${t('est.assumptions', { n: assumedCount })}${info('help.assumed')}</h3>
         <ul>${result.assumptions.map((a) => `<li><strong>${escapeHtml(lineLabel(a))}:</strong> ${escapeHtml(t('est.assumedValue', { value: shownValue(factorOf(a.id), a.raw) }))}</li>`).join('')}</ul>
       </div>
       <div class="questions">
-        <h3>${t('est.questions')}</h3>
+        <h3>${t('est.questions')}${info('help.questions')}</h3>
         ${t('est.questionsNote') ? `<p class="muted content-note">${t('est.questionsNote')}</p>` : ''}
         <ol>${lastQuestions.map((q) => `<li>${escapeHtml(q.question)}</li>`).join('')}</ol>
         <button type="button" class="btn btn-ghost btn-small" id="copy-questions">${t('est.copy')}</button>
@@ -251,7 +264,7 @@ function renderEstimate() {
     : '';
   output.innerHTML = `
     <div class="total${changed ? ' is-changed' : ''}">
-      <span class="total-value">${result.total}</span><span class="total-unit">${t('est.hours')}</span>${delta}
+      <span class="total-value">${result.total}</span><span class="total-unit">${t('est.hours')}</span>${info('help.total')}${delta}
     </div>
     <p class="formula muted">${t('est.formula', { subtotal: fmtHours(result.subtotal), mult: Number(result.combinedMultiplier.toFixed(3)), round: rules.rounding_hours })}</p>
     <table class="breakdown">
@@ -260,7 +273,7 @@ function renderEstimate() {
       <tfoot><tr><th scope="row">${t('est.subtotal')}</th><td>${fmtHours(result.subtotal)}</td></tr></tfoot>
     </table>
     <table class="breakdown">
-      <caption>${t('est.mults')}</caption>
+      <caption>${t('est.mults')}${info('help.mults')}</caption>
       <tbody>${multRows}</tbody>
       <tfoot><tr><th scope="row">${t('est.combined')}</th><td>x${Number(result.combinedMultiplier.toFixed(3))}</td></tr></tfoot>
     </table>
@@ -316,6 +329,7 @@ function setActiveRules(version) {
   renderEstimate();
   calibration?.refresh();
   aiReader?.refresh();
+  dashboard?.refresh();
 }
 
 function getCurrent() {
@@ -340,13 +354,15 @@ function applyInputs(inputs) {
   }
   syncDisabled();
   renderEstimate();
-  document.getElementById('factors-title').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setStep(3);
 }
 
 // Put a logged request back into the form, so it can be reviewed or re-estimated.
 function loadIntoForm(entry) {
   sources = {};
+  savedEntryId = null;
   showView('workspace', true);
+  setStep(3);
   document.getElementById('request-name').value = entry.name || '';
   document.getElementById('request-text').value = entry.request_text || '';
   renderForm();
@@ -358,24 +374,134 @@ function loadIntoForm(entry) {
   }
   syncDisabled();
   renderEstimate();
-  document.getElementById('request-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---- Estimate steps: 1 request, 2 AI reading, 3 check and estimate, 4 save and follow up ----
+let step = 1;
+let savedEntryId = null;
+const STEP_NEXT = { 1: 'ws.next1', 2: 'ws.next2', 3: 'ws.next3' };
+
+function setStep(n) {
+  step = Math.min(4, Math.max(1, n));
+  renderStep();
+  window.scrollTo(0, 0);
+}
+
+function renderStep() {
+  const view = document.getElementById('workspace');
+  view.dataset.stepCurrent = String(step);
+  for (const btn of document.querySelectorAll('[data-step-go]')) {
+    const n = Number(btn.dataset.stepGo);
+    btn.closest('li').className = n === step ? 'is-current' : n < step ? 'is-done' : '';
+    if (n === step) btn.setAttribute('aria-current', 'step');
+    else btn.removeAttribute('aria-current');
+  }
+  document.getElementById('step-back').hidden = step === 1;
+  document.getElementById('step-skip').hidden = step > 2;
+  const next = document.getElementById('step-next');
+  next.hidden = step === 4;
+  if (STEP_NEXT[step]) next.textContent = t(STEP_NEXT[step]);
+  renderNext();
+}
+
+function renderNext() {
+  const body = document.getElementById('next-body');
+  const entry = savedEntryId ? log?.getEntry(savedEntryId) : null;
+  if (!entry) {
+    body.innerHTML = `
+      <ol class="next-list">
+        <li>${t('ws.next4a')}</li>
+        <li>${t('ws.next4b')}</li>
+        <li>${t('ws.next4c')}</li>
+      </ol>
+      <div class="next-actions">
+        <button type="button" class="btn btn-primary" data-next="save">${t('est.save')}</button>
+        ${lastResult?.assumptions?.length ? `<button type="button" class="btn btn-ghost" data-next="copy">${t('est.copy')}</button>` : ''}
+      </div>`;
+    return;
+  }
+  const waiting = entry.status === 'waiting';
+  body.innerHTML = `
+    <p class="all-known">${t('ws.savedAs', { id: escapeHtml(entry.id), h: entry.estimate_hours })}</p>
+    <p>${waiting ? t('ws.markedWaiting') : t('ws.sendHint')}</p>
+    <div class="next-actions">
+      ${waiting ? '' : `<button type="button" class="btn btn-primary" data-next="sent">${t('dash.actSend')}</button>`}
+      <button type="button" class="btn btn-ghost" data-next="requests">${t('ws.toRequests')}</button>
+      <button type="button" class="btn btn-ghost" data-next="new">${t('dash.newEstimate')}</button>
+    </div>`;
+}
+
+// Clear everything for a new request.
+function newEstimate() {
+  sources = {};
+  savedEntryId = null;
+  prevTotal = null;
+  lastDelta = 0;
+  document.getElementById('request-name').value = '';
+  document.getElementById('request-text').value = '';
+  document.getElementById('request-text').dispatchEvent(new Event('input', { bubbles: true }));
+  document.getElementById('sample-select').value = '';
+  document.getElementById('save-status').textContent = '';
+  aiReader?.clear();
+  fileView?.clear();
+  renderForm();
+  renderEstimate();
+  showView('workspace', true);
+  setStep(1);
 }
 
 // Three views share one page: the workspace, the estimate log and the rules. The hash picks one.
-const VIEWS = ['workspace', 'log', 'improve'];
+const VIEWS = ['dashboard', 'log', 'workspace', 'improve'];
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function showView(name, updateHash = false) {
-  const view = VIEWS.includes(name) ? name : 'workspace';
+  const view = VIEWS.includes(name) ? name : 'dashboard';
   for (const el of document.querySelectorAll('[data-view]')) el.hidden = el.dataset.view !== view;
   for (const a of document.querySelectorAll('[data-view-link]')) {
     if (a.dataset.viewLink === view) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
   if (updateHash && location.hash !== `#${view}`) history.pushState(null, '', `#${view}`);
+  renderCrumb();
   window.scrollTo(0, 0);
+}
+
+// Top bar: the current page's name, taken from its navigation link.
+function renderCrumb() {
+  const link = document.querySelector('[data-view-link][aria-current="page"] [data-i18n]');
+  document.getElementById('crumb-page').textContent = link ? link.textContent : '';
+}
+
+// Navigation badge: how many requests are not done yet.
+function renderOpenCount(entries) {
+  const n = entries.filter((e) => statusOf(e) !== 'done').length;
+  const el = document.getElementById('nav-open-count');
+  el.textContent = n ? String(n) : '';
+  el.hidden = !n;
 }
 
 async function init() {
   showView(location.hash.slice(1));
+  renderStep();
+  document.getElementById('step-back').addEventListener('click', () => setStep(step - 1));
+  document.getElementById('step-next').addEventListener('click', () => setStep(step + 1));
+  document.getElementById('step-skip').addEventListener('click', () => setStep(3));
+  for (const btn of document.querySelectorAll('[data-step-go]')) btn.addEventListener('click', () => setStep(Number(btn.dataset.stepGo)));
+  document.getElementById('top-new').addEventListener('click', newEstimate);
+  help = initHelp();
+  // Searching from the top bar shows the matching requests.
+  document.getElementById('top-search').addEventListener('input', (e) => {
+    if (!log) return;
+    if (location.hash !== '#log') showView('log', true);
+    log.search(e.target.value);
+  });
+  document.getElementById('next-body').addEventListener('click', (e) => {
+    const act = e.target.closest('[data-next]')?.dataset.next;
+    if (act === 'sent' && savedEntryId) { log.setStatus(savedEntryId, 'waiting'); renderNext(); }
+    else if (act === 'requests') { showView('log', true); log.show('all', savedEntryId); }
+    else if (act === 'new') newEstimate();
+    else if (act === 'save') document.getElementById('save-btn').click();
+    else if (act === 'copy') document.getElementById('copy-questions')?.click();
+  });
   window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
   applyStatic();
   for (const btn of document.querySelectorAll('[data-lang]')) btn.addEventListener('click', () => setLang(btn.dataset.lang));
@@ -431,9 +557,16 @@ async function init() {
     }
   });
   document.getElementById('rules-select').addEventListener('change', (e) => setActiveRules(e.target.value));
+  fileView = initFiles();
   aiReader = await initAiReader({ getRules: () => rules, applyInputs });
 
-  log = await initLog({ rules, getCurrent, loadIntoForm, onChange: () => calibration?.refresh() });
+  log = await initLog({
+    rules,
+    getCurrent,
+    loadIntoForm,
+    onChange: (entries) => { calibration?.refresh(); dashboard?.refresh(); renderOpenCount(entries); },
+    onSaved: (entry) => { savedEntryId = entry.id; setStep(4); },
+  });
   calibration = initCalibration({
     getEntries: log.getEntries,
     getVersions: allRules,
@@ -452,6 +585,18 @@ async function init() {
       setActiveRules(rules.version);
     },
   });
+  dashboard = initDashboard({
+    getEntries: log.getEntries,
+    getVersions: allRules,
+    getActive: () => rules,
+    setStatus: (id, s) => log.setStatus(id, s),
+    openEntry: (id) => log.openDrawer(id),
+    goRequests: (filter, focusId) => { showView('log', true); log.show(filter, focusId); },
+    newEstimate,
+    trySample: () => { newEstimate(); document.getElementById('sample-select').focus(); },
+    openHelp: () => help?.open(),
+  });
+  renderCrumb();
 }
 
 init();

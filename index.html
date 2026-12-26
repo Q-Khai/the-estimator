@@ -5,19 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Estimator</title>
   <meta name="description" content="Scope incoming client requests faster and more consistently, and get more accurate over time. All data is simulated.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div class="app">
     <aside class="rail">
       <div class="rail-brand">
-        <h1 class="brand">The Estimator</h1>
-        <p class="tagline" data-i18n="header.tagline">Scope a fund document digitization request in minutes, the same way every time.</p>
+        <h1 class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7h10M7 12h7M7 17h10"/></svg></span>The Estimator</h1>
       </div>
       <nav class="rail-nav" aria-label="Sections">
-        <a href="#workspace" data-view-link="workspace" aria-current="page"><span data-i18n="nav.workspace">Workspace</span></a>
-        <a href="#log" data-view-link="log"><span data-i18n="nav.log">Estimate log</span></a>
-        <a href="#improve" data-view-link="improve"><span data-i18n="nav.rules">Rules</span></a>
+        <p class="nav-group" data-i18n="nav.groupWork">Work</p>
+        <a href="#dashboard" data-view-link="dashboard" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-i18n="nav.dashboard">Dashboard</span></a>
+        <a href="#log" data-view-link="log"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span data-i18n="nav.log">Requests</span><span class="nav-count" id="nav-open-count" data-i18n-title="nav.openCount" title="Open requests"></span></a>
+        <a href="#workspace" data-view-link="workspace"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h1M14 11h1M9 15h1M14 15h1"/></svg><span data-i18n="nav.workspace">Estimate</span></a>
+        <p class="nav-group" data-i18n="nav.groupImprove">Improve</p>
+        <a href="#improve" data-view-link="improve"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7 15 4-4 3 3 5-6"/></svg><span data-i18n="nav.rules">Rules &amp; accuracy</span></a>
       </nav>
       <div class="rail-foot">
         <span class="badge" data-i18n="header.badge" data-i18n-title="header.badgeTitle" title="No real client data is used anywhere in this app.">Simulated data</span>
@@ -29,14 +34,42 @@
     </aside>
 
     <main class="content">
-      <div class="view view-workspace" id="workspace" data-view="workspace">
+      <header class="topbar">
+        <p class="crumb"><span>The Estimator</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><strong id="crumb-page">Dashboard</strong></p>
+        <div class="topbar-actions">
+          <label class="top-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><span class="sr-only" data-i18n="log.search">Search requests</span>
+            <input type="search" id="top-search" data-i18n-placeholder="log.searchPh" placeholder="Search by name or ID" autocomplete="off">
+          </label>
+          <button type="button" class="btn btn-ghost help-btn" id="help-open" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17.2h.01"/></svg><span data-i18n="help.open">Help</span></button>
+          <button type="button" class="btn btn-primary" id="top-new"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="dash.newEstimate">New estimate</span></button>
+        </div>
+      </header>
+      <div class="view view-wide view-dashboard" id="dashboard" data-view="dashboard">
+        <div id="dashboard-root"></div>
+      </div>
+
+      <div class="view view-workspace" id="workspace" data-view="workspace" data-step-current="1" hidden>
+        <header class="page-head ws-head">
+          <div>
+            <h2 data-i18n="ws.title">Estimate a request</h2>
+            <p class="muted" data-i18n="ws.subtitle">Four steps. Go back to any step at any time.</p>
+          </div>
+        </header>
+        <nav class="stepper" aria-label="Steps">
+          <ol>
+            <li><button type="button" data-step-go="1"><span class="step-num">1</span><span class="step-text"><strong data-i18n="ws.s1">Add the request</strong><span data-i18n="ws.s1Hint">Email text or files</span></span></button></li>
+            <li><button type="button" data-step-go="2"><span class="step-num">2</span><span class="step-text"><strong data-i18n="ws.s2">AI reads it</strong><span data-i18n="ws.s2Hint">Factors with quotes</span></span></button></li>
+            <li><button type="button" data-step-go="3"><span class="step-num">3</span><span class="step-text"><strong data-i18n="ws.s3">Check and estimate</strong><span data-i18n="ws.s3Hint">Fix factors, see hours</span></span></button></li>
+            <li><button type="button" data-step-go="4"><span class="step-num">4</span><span class="step-text"><strong data-i18n="ws.s4">Save and follow up</strong><span data-i18n="ws.s4Hint">Questions, Requests</span></span></button></li>
+          </ol>
+        </nav>
         <div class="pane pane-input">
-          <section class="panel" aria-labelledby="request-title">
+          <section class="panel drop-zone" id="request-drop" data-step="1" aria-labelledby="request-title">
             <header class="panel-head">
               <h2 id="request-title" data-i18n="req.title">Client request</h2>
             </header>
             <div class="panel-body">
-              <p class="intro" data-i18n="req.intro">Paste what the client sent. It is kept with the estimate for later review.</p>
+              <p class="intro" data-i18n="req.intro">Paste the client's email or add their files.</p>
               <div class="sample-row">
                 <label class="field-label" for="sample-select" data-i18n="req.sample">Try a sample request</label>
                 <select id="sample-select"></select>
@@ -45,15 +78,30 @@
               <input type="text" id="request-name" maxlength="80" data-i18n-placeholder="req.namePh" placeholder="e.g. Project Kestrel subscription docs">
               <label class="field-label" for="request-text" data-i18n="req.text">Client request text</label>
               <textarea id="request-text" rows="7" data-i18n-placeholder="req.textPh" placeholder="e.g. Hi team, we are launching Fund III and need our 52-page subscription booklet online for individuals, entities and trusts..."></textarea>
+              <div class="file-row">
+                <label class="btn btn-ghost btn-small file-btn"><span data-i18n="req.upload">Add files</span><input type="file" id="request-files" multiple class="sr-only"></label>
+                <p class="help" data-i18n="req.uploadHelp">Word, Excel, CSV, PDF, text or email. Files stay in your browser.</p>
+              </div>
+              <ul id="request-file-list" class="file-list" aria-live="polite" hidden></ul>
+              <details class="sample-files">
+                <summary data-i18n="req.sampleFiles">Sample attachments to try (simulated)</summary>
+                <p class="help" data-i18n="req.sampleFilesHelp">A fictional request split across an email and three files.</p>
+                <ul>
+                  <li><a href="data/files/halden-cover-email.eml" download>halden-cover-email.eml</a></li>
+                  <li><a href="data/files/halden-scope-notes.docx" download>halden-scope-notes.docx</a></li>
+                  <li><a href="data/files/halden-field-inventory.xlsx" download>halden-field-inventory.xlsx</a></li>
+                  <li><a href="data/files/halden-booklet-outline.pdf" download>halden-booklet-outline.pdf</a></li>
+                </ul>
+              </details>
             </div>
           </section>
 
-          <section class="panel" aria-labelledby="ai-title">
+          <section class="panel" data-step="2" aria-labelledby="ai-title">
             <header class="panel-head">
               <h2 id="ai-title" data-i18n="ai.title">Read the request with AI</h2>
             </header>
             <div class="panel-body">
-              <p class="intro" data-i18n="ai.intro">Claude reads the request and proposes each scope factor with a quote as evidence. It leaves a factor empty when the request does not say. It never estimates hours: you review the reading, and the rules compute the estimate.</p>
+              <p class="intro" data-i18n="ai.intro">Claude proposes each scope factor with a quote as evidence. It never estimates hours.</p>
               <div class="ai-buttons">
                 <button type="button" class="btn btn-primary" id="ai-pregen" data-i18n="ai.pregen" data-i18n-title="ai.pregenTitle" title="Available for the sample requests">Show pre-generated reading</button>
                 <button type="button" class="btn btn-ghost" id="ai-read" data-i18n="ai.read">Read with Claude</button>
@@ -62,7 +110,7 @@
                 <summary data-i18n-html="ai.key">Your Anthropic API key <span class="muted">(for live reading)</span></summary>
                 <label class="sr-only" for="ai-key" data-i18n-html="ai.key">Your Anthropic API key <span class="muted">(for live reading)</span></label>
                 <input type="password" id="ai-key" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
-                <p class="help" data-i18n="ai.keyHelp">Kept in this page's memory only and sent only to Anthropic's API. It is not saved and is gone when you close or reload the page. Each reading is billed to your key.</p>
+                <p class="help" data-i18n="ai.keyHelp">Kept in page memory only and sent only to Anthropic. Gone on reload. Billed to your key.</p>
               </details>
               <p class="ai-status" id="ai-status" role="status" aria-live="polite"></p>
               <div id="ai-result"></div>
@@ -70,20 +118,20 @@
           </section>
         </div>
 
-        <div class="pane pane-factors">
+        <div class="pane pane-factors" data-step="3">
           <section class="panel" aria-labelledby="factors-title">
             <header class="panel-head">
               <h2 id="factors-title" data-i18n="f.title">Scope factors</h2>
               <button type="button" id="reset-btn" class="btn btn-quiet btn-small" data-i18n="f.reset">Reset all to unknown</button>
             </header>
             <div class="panel-body">
-              <p class="intro" data-i18n-html="f.intro">Tick <em>Unknown</em> when the request does not say. The estimate then uses the rule's default and lists it as an assumption to confirm.</p>
+              <p class="intro" data-i18n-html="f.intro">Tick <em>Unknown</em> when the request does not say. A default is used and flagged as an assumption.</p>
             </div>
             <form id="factor-form" class="factor-list" novalidate></form>
           </section>
         </div>
 
-        <aside class="pane pane-estimate">
+        <aside class="pane pane-estimate" data-step="3 4">
           <section class="panel estimate-panel" aria-labelledby="estimate-title" aria-live="polite">
             <header class="panel-head">
               <h2 id="estimate-title" data-i18n="est.title">Estimate</h2>
@@ -97,53 +145,79 @@
               <div id="estimate-output"></div>
             </div>
             <div class="save-row">
-              <button type="button" id="save-btn" class="btn btn-primary" data-i18n="est.save">Save to estimate log</button>
+              <button type="button" id="save-btn" class="btn btn-primary" data-i18n="est.save">Save to Requests</button>
               <p id="save-status" class="save-status" role="status"></p>
             </div>
           </section>
         </aside>
+        <div class="pane pane-next" data-step="4">
+          <section class="panel" aria-labelledby="next-title">
+            <header class="panel-head"><h2 id="next-title" data-i18n="ws.nextTitle">What happens next</h2></header>
+            <div class="panel-body" id="next-body"></div>
+          </section>
+        </div>
+        <div class="step-bar">
+          <button type="button" class="btn btn-ghost" id="step-back" data-i18n="ws.back">Back</button>
+          <span class="toolbar-gap"></span>
+          <button type="button" class="btn btn-quiet" id="step-skip" data-i18n="ws.skipAi">Skip AI, fill the factors myself</button>
+          <button type="button" class="btn btn-primary" id="step-next">Next</button>
+        </div>
       </div>
 
       <div class="view view-wide" id="log" data-view="log" hidden>
-        <section class="panel" aria-labelledby="log-title">
-          <header class="panel-head panel-head-lg">
-            <h2 id="log-title" data-i18n="log.title">Estimate log</h2>
-          </header>
-          <div class="panel-body">
-            <p class="intro" data-i18n="log.intro">Every saved estimate is kept here. When the work is done, enter the actual hours to see how far off the estimate was. Pre-loaded with 30 simulated past requests.</p>
-            <div id="log-summary" class="log-summary" aria-live="polite"></div>
-            <div class="log-toolbar">
-              <label class="sr-only" for="log-filter" data-i18n="log.show">Show</label>
-              <select id="log-filter">
-                <option value="all" data-i18n="log.all">All entries</option>
-                <option value="user" data-i18n="log.user">My estimates</option>
-                <option value="sample" data-i18n="log.sample">Simulated samples</option>
-                <option value="open" data-i18n="log.open">Waiting for actual hours</option>
-              </select>
-              <span class="toolbar-gap"></span>
-              <button type="button" id="export-btn" class="btn btn-ghost btn-small" data-i18n="log.export">Export CSV</button>
-              <label class="btn btn-ghost btn-small file-btn"><span data-i18n="log.import">Import CSV</span><input type="file" id="import-input" accept=".csv,text/csv" class="sr-only"></label>
-              <button type="button" id="reset-log-btn" class="btn btn-quiet btn-small" data-i18n="log.reset">Reset to sample data</button>
-            </div>
-            <p id="log-status" class="log-status" role="status"></p>
+        <header class="page-head">
+          <div>
+            <h2 data-i18n="log.pageTitle">Requests</h2>
+            <p class="muted" data-i18n="log.pageSubtitle">Every request, its status and how close the estimate was.</p>
           </div>
+          <div class="page-actions">
+            <button type="button" id="reset-log-btn" class="btn btn-quiet btn-small" data-i18n="log.reset">Reset to sample data</button>
+            <label class="btn btn-ghost btn-small file-btn"><span data-i18n="log.import">Import CSV</span><input type="file" id="import-input" accept=".csv,text/csv" class="sr-only"></label>
+            <button type="button" id="export-btn" class="btn btn-ghost btn-small" data-i18n="log.export">Export CSV</button>
+          </div>
+        </header>
+        <div id="log-summary" class="log-summary" aria-live="polite"></div>
+        <div class="log-toolbar">
+          <div class="seg" role="group" data-i18n-title="log.viewAs" title="Show as" aria-label="Show as">
+            <button type="button" id="view-table" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span data-i18n="log.viewTable">Table</span></button>
+            <button type="button" id="view-board" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg><span data-i18n="log.viewBoard">Board</span></button>
+          </div>
+          <label class="sr-only" for="log-search" data-i18n="log.search">Search requests</label>
+          <input type="search" id="log-search" class="log-search" data-i18n-placeholder="log.searchPh" placeholder="Search by name or ID">
+          <label class="sr-only" for="log-filter" data-i18n="log.show">Show</label>
+          <select id="log-filter">
+            <option value="all" data-i18n="log.all">All requests</option>
+            <option value="estimated" data-i18n="status.estimated">Estimated</option>
+            <option value="waiting" data-i18n="status.waiting">Waiting on client</option>
+            <option value="in_progress" data-i18n="status.in_progress">In progress</option>
+            <option value="done" data-i18n="status.done">Done</option>
+            <option value="user" data-i18n="log.user">My estimates</option>
+            <option value="sample" data-i18n="log.sample">Simulated samples</option>
+          </select>
+        </div>
+        <p id="log-status" class="log-status" role="status"></p>
+        <p class="board-hint" id="board-hint" data-i18n="log.boardHint" hidden>Drag a card to another column to change its status.</p>
+        <div class="board" id="log-board" hidden></div>
+        <section class="panel log-panel" id="log-table-wrap" aria-labelledby="log-title">
+          <header class="panel-head">
+            <h2 id="log-title"><span data-i18n="log.title">All requests</span> <span class="col-count" id="log-count"></span></h2>
+          </header>
           <div class="table-scroll">
-            <table class="log-table">
-              <thead>
-                <tr>
-                  <th scope="col" data-i18n="log.colId">ID</th>
-                  <th scope="col" data-i18n="log.colRequest">Request</th>
-                  <th scope="col" data-i18n="log.colReceived">Received</th>
-                  <th scope="col" data-i18n="log.colRules">Rules</th>
-                  <th scope="col" class="num" data-i18n="log.colEstimate">Estimate</th>
-                  <th scope="col" class="num" data-i18n="log.colActual">Actual</th>
-                  <th scope="col" class="num" data-i18n="log.colError">Error</th>
-                  <th scope="col" data-i18n="log.colMissing">Missing at intake</th>
-                  <th scope="col"><span class="sr-only" data-i18n="log.colActions">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody id="log-body"></tbody>
-            </table>
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="log.colId">ID</th>
+                <th scope="col" data-i18n="log.colRequest">Request</th>
+                <th scope="col" data-i18n="log.colStatus">Status</th>
+                <th scope="col" class="num" data-i18n="log.colEstimate">Estimate</th>
+                <th scope="col" class="num" data-i18n="log.colActual">Actual</th>
+                <th scope="col" class="num" data-i18n="log.colError">Error</th>
+                <th scope="col" data-i18n="log.colMissing">Missing at intake</th>
+                <th scope="col"><span class="sr-only" data-i18n="log.colActions">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="log-body"></tbody>
+          </table>
           </div>
         </section>
       </div>
@@ -154,7 +228,7 @@
             <h2 id="cal-title" data-i18n="cal.title">Improve the rules</h2>
           </header>
           <div class="panel-body">
-            <p class="intro" data-i18n="cal.intro">Compare each rules version against held-out records, then let the log suggest better weights. A person approves every change, and each approved set becomes a new version, so past estimates stay traceable.</p>
+            <p class="intro" data-i18n="cal.intro">Compare rules versions on held-out records and approve better weights. Every change needs a person's approval.</p>
             <div id="cal-trend"></div>
             <div id="cal-versions"></div>
             <div id="cal-gap"></div>
@@ -172,6 +246,16 @@
       </footer>
     </main>
   </div>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <div class="drawer-backdrop" id="help-backdrop" hidden></div>
+  <aside class="drawer help" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <div id="help-body"></div>
+  </aside>
 
   <script type="module" src="js/app.js"></script>
 </body>

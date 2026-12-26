@@ -85,3 +85,29 @@ test('merge replaces same id and appends new ones', () => {
   const merged = mergeEntries([{ id: 'A', v: 1 }, { id: 'B', v: 1 }], [{ id: 'B', v: 2 }, { id: 'C', v: 1 }]);
   assert.deepEqual(merged, [{ id: 'A', v: 1 }, { id: 'B', v: 2 }, { id: 'C', v: 1 }]);
 });
+
+test('status: done comes only from actual hours, otherwise the stored status', async () => {
+  const { statusOf, withStatus } = await import('../js/log.js');
+  assert.equal(statusOf({ actual_hours: 12 }), 'done');
+  assert.equal(statusOf({ actual_hours: null }), 'estimated');
+  assert.equal(statusOf({ actual_hours: null, status: 'waiting' }), 'waiting');
+  assert.equal(statusOf({ actual_hours: 5, status: 'waiting' }), 'done');
+  assert.equal(withStatus({ id: 'X' }, 'in_progress').status, 'in_progress');
+  assert.throws(() => withStatus({ id: 'X' }, 'done'));
+});
+
+test('open sample requests are estimated from what each email states', async () => {
+  const { entriesFromOpen, statusOf } = await import('../js/log.js');
+  const messy = JSON.parse(readFileSync(new URL('../data/messy.json', import.meta.url), 'utf8')).records;
+  const rules = JSON.parse(readFileSync(new URL('../rules/rules.v2.json', import.meta.url), 'utf8'));
+  const open = entriesFromOpen(messy, rules);
+  assert.equal(open.length, 5);
+  for (const e of open) {
+    assert.ok(e.estimate_hours > 0);
+    assert.equal(e.actual_hours, null);
+    assert.notEqual(statusOf(e), 'done');
+    assert.equal(e.rules_version, 'v2');
+  }
+  // The vague email leaves most factors unknown, so most are assumptions.
+  assert.ok(open.find((e) => e.id === 'MSY-01').missing_at_intake.length >= 7);
+});

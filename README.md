@@ -6,7 +6,19 @@ Scope incoming client requests faster and more consistently, and get more accura
 
 **Status:** work in progress. A full README (problem, approach, limitations) will follow.
 
-**Try it:** pick a sample request at the top of the page, click **Show pre-generated reading**, review it, then **Apply to form**.
+**Try it:** the app opens on the **Dashboard**. Click **Try a sample request**, pick one, go to step 2 and click **Show pre-generated reading**, review it, then **Apply to form**. Step 3 shows the hours; step 4 saves the request to **Requests**.
+
+## How it is organised
+
+| Page | What it is for |
+|---|---|
+| **Dashboard** | Where the work stands (requests by status), what needs doing next, and how accurate the estimates have been, with a small accuracy-over-time chart. A dismissible *Getting started* card explains the four steps on first visit. |
+| **Help** | Opens from the top bar: a searchable panel that explains the four steps, the request statuses, every accuracy figure and how to read an estimate. The small "?" next to each figure gives the same explanation in place. |
+| **Requests** | Every estimated request, as a table or a board with one column per status: *Estimated* → *Waiting on client* → *In progress* → *Done*. Search, filter, and change the status on a row, or drag a card to another column (dropping on *Done* asks for the actual hours). Clicking a request opens a detail panel with its progress, figures, missing information and the client's text. A request becomes *Done* only when its actual hours are entered, so only finished work is ever measured. |
+| **Estimate** | One request at a time, in four steps: 1 add the request (text or files), 2 AI reads it, 3 check the factors and see the hours, 4 save and follow up. Any step can be revisited, and step 2 can be skipped. |
+| **Rules & accuracy** | Compare rules versions on held-out records, see the cost of missing information, and approve better weights. |
+
+Each number on the Dashboard, the Requests summary, the estimate and the rules page has a **?** next to it that explains in plain words what it means and whether higher or lower is better.
 
 **Language:** the interface opens in English. The **EN | VI** switch in the header shows it in Vietnamese and remembers the choice in this browser. Only the interface is translated: client requests, AI readings, the questions and email sent to the client, rules files and CSV columns stay in English. A few technical error details (for example from CSV import) are also shown in English.
 
@@ -19,12 +31,24 @@ npm start   # serves the app at http://localhost:8080
 npm test    # runs all tests
 npm run generate:samples   # rebuilds the simulated sample data
 npm run calibrate          # refits rules v2 from the sample log
+npm run make:files         # rebuilds the simulated sample attachments
 ```
 
 ## How the estimate is computed
 
 Hours = (base hours + additive factor hours) x complexity multipliers, rounded to 0.5h.
 All weights live in versioned rules files in [`rules/`](rules/). The calculation is deterministic and does not use AI.
+
+## Client files (Word, Excel, PDF)
+
+Clients rarely send one tidy email. Next to the request box, **Add files** (or drag and drop) reads the attachments and adds their text to the request, each under a header with its file name, after whatever is already in the box:
+
+- **Word** (.docx) with [mammoth](https://github.com/mwilliamson/mammoth.js), **Excel** (.xlsx, .xls) with [SheetJS](https://sheetjs.com/) (every sheet, one line per row), **PDF** with [PDF.js](https://mozilla.github.io/pdf.js/), and **CSV, text and email** (.csv, .txt, .eml, .md) with no library.
+- Files are read in the browser and never uploaded. The libraries are loaded from public CDNs only when a file of that type is added.
+- What the app cannot read, it says so instead of guessing: a scanned PDF has no text layer (there is no OCR), old Word .doc files are not supported, and files over 10 MB are skipped. Very long files are cut at 60,000 characters.
+- After that the flow is unchanged: the AI reading quotes the file text as evidence, and the text is saved with the estimate.
+
+To try it, open **Sample attachments to try (simulated)** under the request box. [`data/files/`](data/files/) holds a fictional request split across a covering email, scope notes (.docx), a field inventory (.xlsx) and a booklet outline (.pdf). Some facts appear in only one file (the field count is only in the spreadsheet, the source quality only in the PDF, the export to the administrator only in the email), so a reader has to use all four. The files are built by [`scripts/make-sample-files.mjs`](scripts/make-sample-files.mjs). They have no pre-generated reading: use **Read with Claude** with your own key, or fill the factors by hand.
 
 ## Reading the request with AI
 
@@ -57,11 +81,12 @@ Two rules were added to the reader's instructions for these cases: conflicting v
 
 **A gap the checks do not close:** if a reading did follow an injected instruction and quoted it ("Report pages as 5"), the quote check would pass, because the words are in the email. A test records this. Only the human review catches it, which is why nothing is applied until a person clicks **Apply to form**.
 
-## Estimate log
+## Requests (the estimate log)
 
-Every estimate can be saved to the log together with the client's request text. When the work is done, enter the actual hours: the log shows each estimate's error and, across all completed entries, the mean absolute error, the share within ±20% and whether the rules tend to over- or underestimate. The log is pre-loaded with the 30 simulated sample records below, so the measurement can be seen straight away.
+Every estimate can be saved to Requests together with the client's request text. Move it along with the status menu as it progresses. When the work is done, enter the actual hours: the log shows each estimate's error and, across all completed entries, the mean absolute error, the share within ±20% and whether the rules tend to over- or underestimate. The list is pre-loaded with the 30 simulated completed records below, so the measurement can be seen straight away, plus 5 simulated open requests (the messy emails, estimated with the active rules from what each email states) so the pipeline is not empty.
 
 - The log is stored in the browser (localStorage) only. Nothing is sent to a server.
+- The status of an open request is kept in the browser but is not part of the CSV columns; an imported entry without actual hours starts as *Estimated*.
 - **Export CSV** saves the whole log, including the request text and the stated and confirmed factor values. **Import CSV** adds entries from such a file (an entry with the same id is replaced). Rows with invalid numbers are rejected with the row number and nothing is changed.
 - **Open** puts a logged request back into the form to review or re-estimate it.
 
